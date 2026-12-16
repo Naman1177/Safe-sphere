@@ -24,11 +24,19 @@ body{font-family:var(--body);color:var(--ivory);overflow-x:hidden;-webkit-font-s
   background-size:auto,auto,auto,72px 72px,72px 72px,auto;background-attachment:fixed}
 /* slow-drifting aurora sheen over the coal field */
 body::before{content:"";position:fixed;inset:-25%;z-index:0;pointer-events:none;opacity:.55;
+  transform:translateY(var(--sy,0px));
   background:
     radial-gradient(38% 30% at 22% 18%,rgba(255,94,0,.14),transparent 70%),
     radial-gradient(34% 28% at 82% 72%,rgba(198,255,0,.09),transparent 70%);
   animation:bgDrift 26s var(--ease-snap) infinite alternate}
-@keyframes bgDrift{from{transform:translate3d(-2%,-1%,0) rotate(0deg)}to{transform:translate3d(2.5%,2%,0) rotate(1.5deg)}}
+@keyframes bgDrift{from{opacity:.42}to{opacity:.68}}
+.scroll-progress{position:fixed;top:0;left:0;right:0;height:4px;z-index:2100;transform:scaleX(0);transform-origin:left;
+  background:linear-gradient(90deg,var(--lime),var(--amber) 55%,var(--alert));box-shadow:0 0 14px rgba(255,94,0,.7)}
+#cursorCanvas{position:fixed;inset:0;z-index:1900;pointer-events:none}
+.cursor-ring{position:fixed;top:0;left:0;width:36px;height:36px;z-index:3000;pointer-events:none;border:2px solid var(--amber);border-radius:12px;
+  box-shadow:0 0 18px rgba(255,94,0,.45),inset 0 0 12px rgba(255,94,0,.25);will-change:transform}
+.cursor-ring::after{content:"";position:absolute;inset:50% auto auto 50%;width:5px;height:5px;border-radius:50%;background:var(--lime);transform:translate(-50%,-50%)}
+html.has-cursor,html.has-cursor *{cursor:none!important}
 .container{position:relative;z-index:1}
 ::-webkit-scrollbar{width:11px}::-webkit-scrollbar-track{background:var(--coal)}
 ::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--amber),#8A3A00);border-radius:99px;border:2px solid var(--coal)}

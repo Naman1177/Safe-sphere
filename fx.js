@@ -91,6 +91,62 @@
     });
   });
 
+  /* ── Scroll FX: progress bar, aurora parallax, panel drift/tilt ── */
+  const progressBar = document.getElementById('scrollProgress');
+  const featureEls = [...document.querySelectorAll('.feature')];
+  let lastScrollY = scrollY, scrollVel = 0;
+  (function scrollLoop() {
+    requestAnimationFrame(scrollLoop);
+    const max = document.documentElement.scrollHeight - innerHeight;
+    if (progressBar) progressBar.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
+    if (reduced) return;
+    document.documentElement.style.setProperty('--sy', (scrollY * .06) + 'px');
+    scrollVel = scrollVel * .92 + (scrollY - lastScrollY) * .08; lastScrollY = scrollY;
+    const tilt = Math.max(-1, Math.min(1, scrollVel * .012));
+    for (const el of featureEls) {
+      const r = el.getBoundingClientRect();
+      if (r.bottom < -120 || r.top > innerHeight + 120) continue;
+      const off = (r.top + r.height / 2 - innerHeight / 2) / innerHeight;
+      el.style.translate = `0 ${(-off * 26).toFixed(1)}px`;
+      el.style.rotate = (-tilt * .9).toFixed(3) + 'deg';
+    }
+  })();
+
+  /* ── Colour cursor trail + reactive ring (fine pointers only) ── */
+  if (finePointer && !reduced) {
+    document.documentElement.classList.add('has-cursor');
+    const palette = ['#FF5E00', '#C6FF00', '#FF2E1F', '#FFC400', '#2DD4BF'];
+    const cv = document.createElement('canvas'); cv.id = 'cursorCanvas'; document.body.appendChild(cv);
+    const cx = cv.getContext('2d');
+    const ring = document.createElement('div'); ring.className = 'cursor-ring'; document.body.appendChild(ring);
+    let W, H; const rs = () => { W = cv.width = innerWidth; H = cv.height = innerHeight; };
+    rs(); addEventListener('resize', rs);
+    let mx = innerWidth / 2, my = innerHeight / 2, rx = mx, ry = my, scale = 1, tScale = 1, distAcc = 0, ci = 0;
+    const parts = [];
+    addEventListener('pointermove', e => {
+      const dx = e.clientX - mx, dy = e.clientY - my, sp = Math.hypot(dx, dy);
+      mx = e.clientX; my = e.clientY; distAcc += sp;
+      ci = Math.floor(distAcc / 130) % palette.length;
+      const n = Math.min(4, 1 + (sp / 16 | 0));
+      for (let i = 0; i < n; i++) parts.push({ x: mx, y: my, vx: -dx * .05 + (Math.random() - .5) * 1.6, vy: -dy * .05 + (Math.random() - .5) * 1.6, l: 1, s: 2 + Math.random() * 3 + sp * .035, c: palette[ci] });
+      if (e.target.closest?.('a,button,.card,#viewer-container,.sensor-tab')) tScale = 1.9; else tScale = 1;
+    }, { passive: true });
+    (function cursorLoop() {
+      requestAnimationFrame(cursorLoop);
+      cx.clearRect(0, 0, W, H); cx.globalCompositeOperation = 'lighter';
+      for (let i = parts.length - 1; i >= 0; i--) {
+        const p = parts[i]; p.x += p.vx; p.y += p.vy; p.vx *= .96; p.vy *= .96; p.l -= .02;
+        if (p.l <= 0) { parts.splice(i, 1); continue; }
+        cx.globalAlpha = p.l * .85; cx.fillStyle = p.c;
+        cx.beginPath(); cx.arc(p.x, p.y, Math.max(.5, p.s * p.l), 0, 7); cx.fill();
+      }
+      cx.globalAlpha = 1;
+      rx += (mx - rx) * .16; ry += (my - ry) * .16; scale += (tScale - scale) * .18;
+      ring.style.transform = `translate3d(${rx}px,${ry}px,0) translate(-50%,-50%) rotate(${distAcc * .15 % 90}deg) scale(${scale.toFixed(3)})`;
+      ring.style.borderColor = palette[ci];
+    })();
+  }
+
   /* ── Split trailing units (1012.4 hPa → big number + small unit) ── */
   const wrapUnit = el => {
     if (!el || el.querySelector('.unit')) return;
