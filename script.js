@@ -10,143 +10,144 @@
         
         const container = document.getElementById('viewer-container');
         renderer.setSize(container.clientWidth, container.clientHeight);
-        renderer.setClearColor(0xf8fafc, 1);
+        renderer.setClearColor(0x000000, 0); // transparent — coal mesh stage shows through
 
-        // Lighting
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
-        scene.add(ambientLight);
-        
-        const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
-        directionalLight.position.set(5, 10, 7);
-        scene.add(directionalLight);
+        // Lighting — warm key w/ shadows + lime rim from behind
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        scene.add(new THREE.AmbientLight(0xFFE8CC, 0.38));
+        const keyLight = new THREE.DirectionalLight(0xFFF1DC, 1.15);
+        keyLight.position.set(4, 6, 4); keyLight.castShadow = true;
+        keyLight.shadow.mapSize.set(2048, 2048);
+        keyLight.shadow.camera.left = keyLight.shadow.camera.bottom = -4;
+        keyLight.shadow.camera.right = keyLight.shadow.camera.top = 4;
+        scene.add(keyLight);
+        const rimLight = new THREE.DirectionalLight(0xC6FF00, 0.55);
+        rimLight.position.set(-4, 3, -5); scene.add(rimLight);
+        const pointLight = new THREE.PointLight(0xFF5E00, 0.9, 12);
+        pointLight.position.set(-3, 2, 3); scene.add(pointLight);
 
-        const pointLight = new THREE.PointLight(0xf59e0b, 1, 100);
-        pointLight.position.set(0, 5, 5);
-        scene.add(pointLight);
-
-        camera.position.z = 3;
-        camera.position.y = 1;
-
-        let minerModel = null;
         let currentMotionState = 'resting';
         let animationTime = 0;
-        let currentModelFile = '';
+        const accTiltTarget = { x: 0, z: 0 };
 
-        // ========================================
-        // 🎯 CHANGE YOUR GLB FILE NAMES HERE! 🎯
-        // ========================================
-        // Model file mapping
-        const modelFiles = {
-            'resting': 'fgh.glb',      // ← Change this to your resting model file name
-            'walking': 'fgh.glb',      // ← Change this to your walking model file name
-            'running': 'fgh.glb',      // ← Change this to your running model file name
-            'freefall': 'fgh.glb'      // ← Change this to your falling model file name
+        // Articulated miner (miner.js) — poses from motionState, no GLB cube.
+        // Untitled1.glb needs KHR_draco decoding + EXT_texture_webp and is one
+        // rigid mesh; it cannot sit/walk. Rig overrides it entirely.
+        const rig = window.buildMiner(THREE);
+        scene.add(rig.world);
+
+        // Orbit camera: auto-rotate, drag to orbit, wheel to zoom
+        let yaw = 0.65, pitch = 0.26, radius = 4.6, dragging = false, px = 0, py = 0;
+        const placeCamera = () => {
+            camera.position.set(
+                Math.sin(yaw) * Math.cos(pitch) * radius,
+                1.05 + Math.sin(pitch) * radius,
+                Math.cos(yaw) * Math.cos(pitch) * radius);
+            camera.lookAt(0, 1.0, 0);
         };
-        // ========================================
+        container.addEventListener('pointerdown', e => { dragging = true; px = e.clientX; py = e.clientY; container.setPointerCapture(e.pointerId); });
+        container.addEventListener('pointermove', e => { if (!dragging) return;
+            yaw -= (e.clientX - px) * .006; pitch = Math.max(.04, Math.min(1.15, pitch + (e.clientY - py) * .004));
+            px = e.clientX; py = e.clientY; });
+        ['pointerup', 'pointercancel'].forEach(ev => container.addEventListener(ev, () => dragging = false));
+        container.addEventListener('wheel', e => { e.preventDefault();
+            radius = Math.max(2.6, Math.min(7, radius + e.deltaY * .004)); }, { passive: false });
+        placeCamera();
 
-        // Load GLTF Model
-        const loader = new THREE.GLTFLoader();
+        // ── One chart at a time ──────────────────────────────
+        // All five gas series are banked every poll; the single
+        // canvas renders whichever sensor the tab strip selects.
+        const SERIES = {
+            ch4:    { label: 'Methane',         formula: 'CH₄', color: '#FF5E00', unit: 'ppm', hi: 1000 },
+            co:     { label: 'Carbon Monoxide', formula: 'CO',  color: '#FF2E1F', unit: 'ppm', hi: 500 },
+            nh3:    { label: 'Ammonia',         formula: 'NH₃', color: '#C6FF00', unit: 'ppm', hi: 25 },
+            smoke:  { label: 'Smoke / LPG',     formula: 'LPG', color: '#FFC400', unit: 'ppm', hi: 800 },
+            oxygen: { label: 'Oxygen',          formula: 'O₂',  color: '#2DD4BF', unit: '%',   lo: 19.5 }
+        };
+        const bank = {};
+        Object.keys(SERIES).forEach(k => bank[k] = { labels: [], data: [] });
+        const maxDataPoints = 60;
+        let activeSensor = 'ch4', viewWindow = 40;
 
-        function loadModel(modelFile) {
-            if (currentModelFile === modelFile) return;
-            currentModelFile = modelFile;
-
-            // Remove existing model
-            if (minerModel) {
-                scene.remove(minerModel);
-                minerModel = null;
-            }
-
-            loader.load(modelFile, 
-                (gltf) => {
-                    minerModel = gltf.scene;
-                    minerModel.scale.set(1, 1, 1);
-                    minerModel.position.set(0, -1, 0);
-                    scene.add(minerModel);
-                    console.log('Model loaded:', modelFile);
-                },
-                (xhr) => {
-                    console.log((xhr.loaded / xhr.total * 100) + '% loaded');
-                },
-                (error) => {
-                    console.error('Error loading model:', error);
-                    // Create a fallback cube if model fails to load
-                    const geometry = new THREE.BoxGeometry(1, 1, 1);
-                    const material = new THREE.MeshPhongMaterial({ color: 0xf59e0b });
-                    minerModel = new THREE.Mesh(geometry, material);
-                    minerModel.position.set(0, 0, 0);
-                    scene.add(minerModel);
-                }
-            );
+        const chartCtx = document.getElementById('mainChart').getContext('2d');
+        function chartGradient(color) {
+            const g = chartCtx.createLinearGradient(0, 0, 0, 380);
+            g.addColorStop(0, color + 'B3'); g.addColorStop(.55, color + '40'); g.addColorStop(1, color + '00');
+            return g;
         }
-
-        // Load initial model
-        loadModel(modelFiles['resting']);
-
-        // Chart.js Setup
-        const chartConfig = (label, color) => ({
+        const mainChart = new Chart(chartCtx, {
             type: 'line',
-            data: {
-                labels: [],
-                datasets: [{
-                    label: label,
-                    data: [],
-                    borderColor: color,
-                    backgroundColor: color + '33',
-                    tension: 0.4,
-                    fill: true,
-                    pointRadius: 3,
-                    pointHoverRadius: 5
-                }]
-            },
+            data: { labels: [], datasets: [{ label: '', data: [], borderColor: SERIES.ch4.color,
+                backgroundColor: chartGradient(SERIES.ch4.color), tension: .45, fill: true,
+                borderWidth: 3, pointRadius: 2.5, pointHoverRadius: 6, pointBackgroundColor: '#FAF6ED' }] },
             options: {
-                responsive: true,
-                maintainAspectRatio: false,
+                responsive: true, maintainAspectRatio: false,
+                animation: { duration: 750, easing: 'easeOutQuart' },
+                interaction: { mode: 'index', intersect: false },
                 plugins: {
-                    legend: { 
-                        display: true,
-                        labels: { color: '#1e293b' }
-                    }
+                    legend: { display: false },
+                    tooltip: { backgroundColor: '#171310', borderColor: 'rgba(250,246,237,.25)', borderWidth: 1,
+                        titleFont: { family: 'JetBrains Mono', size: 11 }, bodyFont: { family: 'JetBrains Mono', size: 12 },
+                        padding: 12, displayColors: false,
+                        callbacks: { label: c => ' ' + c.parsed.y.toFixed(1) + ' ' + SERIES[activeSensor].unit } }
                 },
                 scales: {
-                    y: {
-                        beginAtZero: true,
-                        grid: { color: '#e2e8f0' },
-                        ticks: { color: '#64748b' }
-                    },
-                    x: {
-                        grid: { color: '#e2e8f0' },
-                        ticks: { color: '#64748b' }
-                    }
+                    y: { beginAtZero: true, grid: { color: 'rgba(250,246,237,.08)' },
+                         ticks: { color: 'rgba(250,246,237,.55)', font: { family: 'JetBrains Mono', size: 10 } } },
+                    x: { grid: { color: 'rgba(250,246,237,.04)' },
+                         ticks: { color: 'rgba(250,246,237,.45)', font: { family: 'JetBrains Mono', size: 10 }, maxTicksLimit: 8 } }
                 }
             }
         });
 
-        const ch4Chart = new Chart(document.getElementById('ch4Chart').getContext('2d'), 
-            chartConfig('Methane (CH4)', '#f59e0b'));
-        const coChart = new Chart(document.getElementById('coChart').getContext('2d'), 
-            chartConfig('Carbon Monoxide (CO)', '#ef4444'));
-        const nh3Chart = new Chart(document.getElementById('nh3Chart').getContext('2d'), 
-            chartConfig('Ammonia (NH3)', '#8b5cf6'));
-        const smokeChart = new Chart(document.getElementById('smokeChart').getContext('2d'), 
-            chartConfig('Smoke/LPG', '#64748b'));
-        const oxygenChart = new Chart(document.getElementById('oxygenChart').getContext('2d'), 
-            chartConfig('Oxygen (O2)', '#3b82f6'));
+        const $ = id => document.getElementById(id);
+        const fmt = (s, v) => v == null ? '--' : (s.unit === '%' ? v.toFixed(1) : Math.round(v));
 
-        // Data Management
-        const maxDataPoints = 20;
+        function renderActive(animate) {
+            const s = SERIES[activeSensor], b = bank[activeSensor];
+            mainChart.data.labels = b.labels.slice(-viewWindow);
+            const ds = mainChart.data.datasets[0];
+            ds.data = b.data.slice(-viewWindow);
+            ds.label = s.label; ds.borderColor = s.color; ds.backgroundColor = chartGradient(s.color);
+            mainChart.update(animate ? undefined : 'none');
+        }
+        function updateChartStats() {
+            const s = SERIES[activeSensor], d = bank[activeSensor].data.slice(-viewWindow);
+            if (!d.length) return;
+            const last = d[d.length - 1], prev = d[d.length - 2];
+            $('chartActiveValue').textContent = fmt(s, last);
+            $('chartActiveUnit').textContent = s.unit;
+            $('chartPeak').textContent = fmt(s, Math.max(...d)) + ' ' + s.unit;
+            $('chartMin').textContent = fmt(s, Math.min(...d)) + ' ' + s.unit;
+            $('chartAvg').textContent = fmt(s, d.reduce((a, x) => a + x, 0) / d.length) + ' ' + s.unit;
+            $('chartSamples').textContent = d.length;
+            const trend = $('chartTrend');
+            trend.textContent = prev == null || last === prev ? '→ steady' : last > prev ? '▲ rising' : '▼ falling';
+            trend.style.color = last > prev ? '#FF7A1A' : last < prev ? '#C6FF00' : 'rgba(250,246,237,.6)';
+            const pill = $('chartStatus');
+            const elevated = s.lo != null ? last < s.lo : last >= s.hi * .6;
+            pill.textContent = elevated ? '⚠ ELEVATED' : 'STABLE';
+            pill.className = 'chart-status ' + (elevated ? 'elevated' : 'safe');
+        }
+        window.setActiveSensor = key => {
+            if (!SERIES[key]) return;
+            activeSensor = key;
+            const s = SERIES[key];
+            $('chartStage').style.setProperty('--chart-color', s.color);
+            $('chartSensorName').innerHTML = `${s.label} <span>${s.formula}</span>`;
+            renderActive(true); updateChartStats();
+        };
+        window.setChartWindow = n => { viewWindow = n; renderActive(true); updateChartStats(); };
 
-        function updateChart(chart, value) {
-            const time = new Date().toLocaleTimeString();
-            
-            if (chart.data.labels.length >= maxDataPoints) {
-                chart.data.labels.shift();
-                chart.data.datasets[0].data.shift();
-            }
-            
-            chart.data.labels.push(time);
-            chart.data.datasets[0].data.push(value);
-            chart.update('none');
+        function pushSeries(key, value) {
+            if (isNaN(value)) return;
+            const b = bank[key], time = new Date().toLocaleTimeString();
+            if (b.data.length >= maxDataPoints) { b.data.shift(); b.labels.shift(); }
+            b.data.push(value); b.labels.push(time);
+            const tab = $('tabVal-' + key);
+            if (tab) tab.textContent = fmt(SERIES[key], value);
+            if (key === activeSensor) { renderActive(false); updateChartStats(); }
         }
 
         // Danger Level Calculation
@@ -210,28 +211,50 @@
             }
         }
 
-        // Animation Loop
-        function animate() {
+        // Animation Loop — pose the rig from live motion state
+        let lastT = performance.now();
+        function animate(now) {
             requestAnimationFrame(animate);
-            
-            if (minerModel) {
-                animationTime += 0.016;
-                
-                // Rotate model slowly
-                minerModel.rotation.y += 0.005;
-            }
-            
+            const dt = Math.min(.05, ((now || lastT) - lastT) / 1000 || .016); lastT = now || lastT;
+            animationTime += dt;
+            if (!dragging) yaw += dt * .28;
+            window.poseMiner(rig, currentMotionState, dt, animationTime);
+            rig.pelvis.rotation.z += (accTiltTarget.z - rig.pelvis.rotation.z) * .06;
+            rig.pelvis.rotation.x += (accTiltTarget.x - rig.pelvis.rotation.x) * .06;
+            placeCamera();
             renderer.render(scene, camera);
         }
-        animate();
+        requestAnimationFrame(animate);
 
         // Fetch and Update Data
         let lastMotionState = 'resting';
+        window.__safeSphereDemo = window.__safeSphereDemo || false;
+
+        // Demo telemetry: same 15-field CSV shape as latest.txt, so the
+        // whole pipeline (charts, danger meter, twin) runs hardware-free.
+        let demoT = 0;
+        function demoTelemetry() {
+            demoT += 0.9;
+            const w = (a, f, p) => Math.sin(demoT * f + p);
+            const cycle = Math.floor(demoT / 40) % 4; // resting → walking → caution → running…
+            const motion = ['resting', 'walking', 'walking', 'running'][cycle];
+            const gust = cycle === 2 ? 1.9 : 1;       // third phase: gases creep up
+            const ch4 = 210 + w(90, .5, 0) * gust, co = 120 + w(70, .4, 2) * gust;
+            const nh3 = 40 + w(25, .3, 4), smoke = 180 + w(120, .45, 1) * gust;
+            const f = (n, d = 1) => n.toFixed(d);
+            return [f(ch4, 0), f(co, 0), f(nh3, 0), f(smoke, 0), f(27 + w(2.4, .2, 0)), f(58 + w(6, .15, 1)),
+                900, 'true', motion, f(w(600, 1.1, 0), 0), f(w(600, .9, 2), 0), f(9800 + w(300, 1.3, 1), 0),
+                f(1012.4 + w(1.8, .1, 0)), f(310 + w(8, .12, 2)), f(20.6 + w(.5, .25, 3))].join(',');
+        }
 
         async function fetchData() {
             try {
-                const response = await fetch('latest.txt?' + new Date().getTime());
-                const text = await response.text();
+                let text;
+                if (window.__safeSphereDemo) { text = demoTelemetry(); }
+                else {
+                    const response = await fetch('latest.txt?' + new Date().getTime());
+                    text = await response.text();
+                }
                 const data = text.trim().split(',');
                 
                 if (data.length >= 14) {
@@ -243,11 +266,11 @@
                     const smokeVal = parseFloat(smoke);
                     
                     // Update charts
-                    updateChart(ch4Chart, ch4Val);
-                    updateChart(coChart, coVal);
-                    updateChart(nh3Chart, parseFloat(nh3));
-                    updateChart(smokeChart, smokeVal);
-                    updateChart(oxygenChart, parseFloat(oxygen || 0));
+                    pushSeries('ch4', ch4Val);
+                    pushSeries('co', coVal);
+                    pushSeries('nh3', parseFloat(nh3));
+                    pushSeries('smoke', smokeVal);
+                    pushSeries('oxygen', parseFloat(oxygen || 0));
                     
                     // Update gas readings
                     document.getElementById('ch4Reading').textContent = ch4Val.toFixed(0);
@@ -296,35 +319,29 @@
                     const motionText = document.getElementById('motionText');
                     const freefallAlert = document.getElementById('freefallAlert');
                     
-                    let modelToLoad = modelFiles['resting'];
                     
                     if (motionState === 'freefall') {
                         motionIcon.textContent = '⚠️';
                         motionText.textContent = 'FREE FALL!!!';
                         motionText.style.color = '#ef4444';
                         freefallAlert.classList.add('active');
-                        modelToLoad = modelFiles['freefall'];
                     } else {
-                        motionText.style.color = '#1e293b';
+                        motionText.style.color = '#FAF6ED';
                         freefallAlert.classList.remove('active');
                         
                         if (motionState === 'walking') {
                             motionIcon.textContent = '🚶';
                             motionText.textContent = 'WALKING';
-                            modelToLoad = modelFiles['walking'];
                         } else if (motionState === 'running') {
                             motionIcon.textContent = '🏃';
                             motionText.textContent = 'RUNNING';
-                            modelToLoad = modelFiles['running'];
                         } else {
                             motionIcon.textContent = '🧍';
                             motionText.textContent = 'RESTING';
-                            modelToLoad = modelFiles['resting'];
                         }
                     }
                     
                     // Load appropriate model
-                    loadModel(modelToLoad);
                     
                     // Calculate and update danger level
                     const dangerLevel = calculateDangerLevel(ch4Val, coVal, smokeVal);
@@ -333,22 +350,21 @@
                     
                     lastMotionState = motionState;
                     
-                    // Apply accelerometer tilt (subtle effect)
-                    if (minerModel && motionState !== 'freefall') {
-                        const ax = parseFloat(accX) / 10000;
-                        const ay = parseFloat(accY) / 10000;
-                        minerModel.rotation.z = ax * 0.3;
-                        minerModel.rotation.x = ay * 0.3;
-                    }
+                    // Accelerometer tilt feeds the rig pelvis (smoothed in animate)
+                    accTiltTarget.z = parseFloat(accX || 0) / 10000 * 0.3;
+                    accTiltTarget.x = parseFloat(accY || 0) / 10000 * 0.3;
                     
                     // Update connection status
                     document.getElementById('statusDot').className = 'status-dot';
-                    document.getElementById('statusText').textContent = 'Connected';
+                    document.getElementById('statusText').textContent = window.__safeSphereDemo ? 'Demo feed · live' : 'Connected';
                 }
             } catch (error) {
                 console.error('Error fetching data:', error);
-                document.getElementById('statusDot').className = 'status-dot error';
-                document.getElementById('statusText').textContent = 'Connection Error';
+                // No gateway/latest.txt reachable → fall back to simulated feed
+                // so the dashboard is never dead on arrival. Toggle in hero.
+                window.__safeSphereDemo = true;
+                document.getElementById('statusDot').className = 'status-dot';
+                document.getElementById('statusText').textContent = 'Demo feed · live';
             }
         }
 
