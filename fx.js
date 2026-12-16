@@ -142,6 +142,7 @@
     tilts.push(s);
   });
   const heroInner = document.getElementById('heroInner');
+  const parallaxImgs = [...document.querySelectorAll('[data-parallax]')].map(img => ({ img, box: img.parentElement }));
   let frame = 0;
   (function fxLoop() {
     requestAnimationFrame(fxLoop);
@@ -151,6 +152,12 @@
       s.rx += (s.trx - s.rx) * .12; s.ry += (s.try_ - s.ry) * .12;
       if (!s.el.classList.contains('reveal') || s.el.classList.contains('in'))
         s.el.style.transform = `perspective(1100px) rotateX(${s.rx.toFixed(2)}deg) rotateY(${s.ry.toFixed(2)}deg)`;
+    }
+    for (const p of parallaxImgs) { // story images drift against the scroll
+      const r = p.box.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > innerHeight) continue;
+      const off = (r.top + r.height / 2 - innerHeight / 2) * -0.07;
+      p.img.style.transform = `translateY(${off.toFixed(1)}px) scale(1.02)`;
     }
     if (heroInner && scrollY < innerHeight) { // parallax: copy drifts up slower, mesh sinks
       heroInner.style.transform = `translateY(${scrollY * -.14}px)`;

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
+<defs>
+  <radialGradient id="bg" cx="50%" cy="78%" r="95%">
+    <stop offset="0%" stop-color="#5C1808"/><stop offset="45%" stop-color="#2A0E06"/><stop offset="100%" stop-color="#0D0605"/>
+  </radialGradient>
+  <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#FFB03A" stop-opacity=".9"/><stop offset="100%" stop-color="#FF5E00" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="f1" x1="0" y1="1" x2="0" y2="0">
+    <stop offset="0%" stop-color="#B80A00"/><stop offset="55%" stop-color="#FF2E1F"/><stop offset="100%" stop-color="#FF7A1A"/>
+  </linearGradient>
+  <linearGradient id="f2" x1="0" y1="1" x2="0" y2="0">
+    <stop offset="0%" stop-color="#FF5E00"/><stop offset="100%" stop-color="#FFC400"/>
+  </linearGradient>
+  <linearGradient id="f3" x1="0" y1="1" x2="0" y2="0">
+    <stop offset="0%" stop-color="#FFC400"/><stop offset="100%" stop-color="#FFF3C4"/>
+  </linearGradient>
+</defs>
+<rect width="800" height="600" fill="url(#bg)"/>
+<!-- tunnel ribs receding -->
+<g fill="none" stroke="#1C0B06" stroke-width="20">
+  <path d="M60 600 L60 280 Q60 70 400 44 Q740 70 740 280 L740 600"/>
+</g>
+<g fill="none" stroke="#331207" stroke-width="9">
+  <path d="M180 600 L180 320 Q180 150 400 128 Q620 150 620 320 L620 600"/>
+</g>
+<g fill="none" stroke="#2A0E05" stroke-width="6">
+  <path d="M290 600 L290 380 Q290 240 400 222 Q510 240 510 380 L510 600"/>
+</g>
+<ellipse cx="400" cy="560" rx="330" ry="120" fill="url(#glow)" opacity=".75"/>
+<!-- back flames -->
+<path d="M300 590 Q260 470 320 400 Q310 470 350 440 Q340 350 400 300 Q430 380 470 420 Q500 360 490 460 Q540 490 500 590 Z" fill="url(#f1)" opacity=".92"/>
+<!-- side flames -->
+<path d="M140 600 Q110 500 170 450 Q160 520 200 500 Q190 430 235 400 Q255 480 260 600 Z" fill="url(#f1)"/>
+<path d="M660 600 Q630 495 690 445 Q700 520 640 505 Q650 430 600 405 Q585 480 600 600 Z" fill="url(#f1)"/>
+<!-- mid flames -->
+<path d="M250 600 Q230 500 285 445 Q275 515 320 495 Q310 420 360 385 Q385 470 385 600 Z" fill="url(#f2)"/>
+<path d="M550 600 Q530 505 580 450 Q590 520 555 500 Q570 425 520 390 Q505 480 515 600 Z" fill="url(#f2)"/>
+<!-- core flames -->
+<path d="M330 600 Q320 520 365 475 Q355 535 395 515 Q385 445 420 415 Q445 490 440 600 Z" fill="url(#f3)"/>
+<path d="M430 600 Q415 535 455 495 Q450 550 485 530 Q480 475 505 450 Q520 520 510 600 Z" fill="url(#f2)"/>
+<!-- logs -->
+<g fill="#3A1708">
+  <rect x="250" y="572" width="300" height="20" rx="10" transform="rotate(-3 400 582)"/>
+  <rect x="285" y="552" width="230" height="16" rx="8" transform="rotate(4 400 560)"/>
+</g>
+<g fill="#FF8A3A">
+  <circle cx="300" cy="580" r="5"/><circle cx="500" cy="575" r="4"/><circle cx="410" cy="568" r="4.4"/>
+</g>
+<!-- embers -->
+<g fill="#FFC400">
+  <circle cx="240" cy="330" r="4"/><circle cx="360" cy="240" r="3"/><circle cx="470" cy="280" r="4.4"/>
+  <circle cx="560" cy="350" r="3"/><circle cx="300" cy="200" r="2.6"/><circle cx="520" cy="180" r="3.4"/>
+  <circle cx="410" cy="150" r="2.4"/><circle cx="190" cy="420" r="3"/><circle cx="610" cy="430" r="3.6"/>
+  <circle cx="450" cy="360" r="2.6"/><circle cx="340" cy="300" r="2.2"/><circle cx="580" cy="250" r="2.4"/>
+</g>
+<g stroke="#FF7A1A" stroke-width="3" stroke-linecap="round" opacity=".8">
+  <path d="M255 360 l-14 -22 M545 320 l16 -20 M395 210 l-8 -24 M490 400 l18 -14"/>
+</g>
+<!-- smoke -->
+<g fill="#000" opacity=".28">
+  <ellipse cx="330" cy="120" rx="130" ry="42"/><ellipse cx="500" cy="90" rx="160" ry="52"/><ellipse cx="400" cy="170" rx="100" ry="34"/>
+</g>
+</svg>

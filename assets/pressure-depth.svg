@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
+<defs>
+  <radialGradient id="bg" cx="50%" cy="12%" r="105%">
+    <stop offset="0%" stop-color="#173B3A"/><stop offset="45%" stop-color="#121A17"/><stop offset="100%" stop-color="#080B0A"/>
+  </radialGradient>
+  <linearGradient id="shaft" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#3E2A16"/><stop offset="100%" stop-color="#14100B"/>
+  </linearGradient>
+  <linearGradient id="cable" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0%" stop-color="#8A7960"/><stop offset="50%" stop-color="#D6C7AE"/><stop offset="100%" stop-color="#8A7960"/>
+  </linearGradient>
+  <radialGradient id="dial" cx="50%" cy="42%" r="65%">
+    <stop offset="0%" stop-color="#FAF6ED"/><stop offset="78%" stop-color="#E7DCC4"/><stop offset="100%" stop-color="#C9B992"/>
+  </radialGradient>
+</defs>
+<rect width="800" height="600" fill="url(#bg)"/>
+<!-- rock walls -->
+<path d="M0 600 L0 0 L210 0 L170 600 Z" fill="#1B140D"/>
+<path d="M800 600 L800 0 L590 0 L630 600 Z" fill="#1B140D"/>
+<g stroke="#0D0906" stroke-width="6" stroke-linecap="round">
+  <path d="M60 120 l52 22 M40 330 l58-24 M90 500 l44 16"/>
+  <path d="M740 150 l-52 20 M760 360 l-56-22 M706 520 l-44 14"/>
+</g>
+<!-- shaft -->
+<rect x="210" y="0" width="380" height="600" fill="url(#shaft)"/>
+<g stroke="#0A0705" stroke-width="5" opacity=".8">
+  <path d="M210 120 h380 M210 260 h380 M210 400 h380 M210 520 h380"/>
+</g>
+<!-- cables -->
+<rect x="330" y="0" width="7" height="250" fill="url(#cable)"/>
+<rect x="398" y="0" width="7" height="250" fill="url(#cable)"/>
+<rect x="466" y="0" width="7" height="250" fill="url(#cable)"/>
+<!-- elevator cage -->
+<g>
+  <rect x="262" y="248" width="276" height="196" rx="14" fill="#241A11" stroke="#FFB300" stroke-width="6"/>
+  <rect x="262" y="248" width="276" height="34" rx="14" fill="#FFB300"/>
+  <g stroke="#FFB300" stroke-width="7" opacity=".9">
+    <path d="M320 282 v162 M368 282 v162 M416 282 v162 M464 282 v162 M512 282 v162"/>
+  </g>
+  <rect x="262" y="426" width="276" height="18" fill="#FFB300"/>
+  <circle cx="400" cy="265" r="8" fill="#171310"/>
+  <!-- cage lamp -->
+  <circle cx="400" cy="300" r="34" fill="#FFDF8A" opacity=".35"/>
+  <circle cx="400" cy="300" r="13" fill="#FFE9B0"/>
+</g>
+<!-- depth ticks right -->
+<g stroke="#2DD4BF" stroke-width="5" stroke-linecap="round" opacity=".9">
+  <path d="M652 90 h44 M652 190 h28 M652 290 h44 M652 390 h28 M652 490 h44"/>
+</g>
+<g fill="#2DD4BF" font-family="monospace" font-size="21" font-weight="bold">
+  <text x="706" y="100">0m</text><text x="706" y="300">500m</text><text x="706" y="500">1000m</text>
+</g>
+<!-- pressure dial bottom-left -->
+<g>
+  <circle cx="150" cy="470" r="86" fill="url(#dial)"/>
+  <circle cx="150" cy="470" r="86" fill="none" stroke="#171310" stroke-width="10"/>
+  <circle cx="150" cy="470" r="70" fill="none" stroke="#8A7960" stroke-width="2"/>
+  <g stroke="#171310" stroke-width="5" stroke-linecap="round">
+    <path d="M92 520 L104 500 M84 452 L106 456 M104 392 L118 410 M150 384 L150 407 M198 394 L184 412 M214 454 L192 458"/>
+  </g>
+  <path d="M150 470 L196 418" stroke="#FF2E1F" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="150" cy="470" r="11" fill="#171310"/>
+  <g fill="#171310" font-family="monospace" font-size="16" font-weight="bold">
+    <text x="118" y="552">hPa</text>
+  </g>
+</g>
+<!-- depth glow from cage -->
+<polygon points="290,444 510,444 580,600 220,600" fill="#FFB300" opacity=".07"/>
+</svg>
