@@ -56,8 +56,23 @@
 
   /* ── Demo-feed toggle (feeds script.js telemetry pipeline) ── */
   const demoBtn = document.getElementById('demoToggle');
+  let wasDemo = false, loaderTimer = null, loaderHideTimer = null;
+  const showFeedLoader = () => {
+    const l = document.getElementById('feedLoader'); if (!l) return;
+    clearTimeout(loaderTimer); clearTimeout(loaderHideTimer);
+    l.hidden = false; requestAnimationFrame(() => l.classList.add('show'));
+    loaderTimer = setTimeout(hideFeedLoader, 2500); // ~2.5s spin, then the feed takes over
+  };
+  const hideFeedLoader = () => {
+    const l = document.getElementById('feedLoader'); if (!l) return;
+    clearTimeout(loaderTimer); l.classList.remove('show');
+    loaderHideTimer = setTimeout(() => { l.hidden = true; }, 380);
+  };
   const syncDemo = () => { if (!demoBtn) return;
     const on = !!window.__safeSphereDemo;
+    if (on && !wasDemo) showFeedLoader();        // feed just switched on (button or auto-fallback)
+    if (!on && wasDemo) hideFeedLoader();        // switched off mid-load
+    wasDemo = on;
     demoBtn.setAttribute('aria-pressed', on);
     demoBtn.querySelector('span').textContent = on ? 'Demo feed live — tap to stop' : 'Simulate feed';
   };
