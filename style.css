@@ -234,7 +234,19 @@ html.has-cursor,html.has-cursor *{cursor:none!important}
 .story{margin:84px 0 26px}
 .story .section-head{margin-bottom:36px}
 .feature{margin-bottom:18px}
-.feature-panel{padding:48px 44px;display:flex;flex-direction:column;justify-content:center;min-height:340px;width:min(920px,100%)}
+@property --angle{syntax:'<angle>';initial-value:0deg;inherits:false}
+@keyframes spinAngle{to{--angle:360deg}}
+@keyframes cornerPulse{0%,100%{opacity:.55}50%{opacity:1}}
+.feature-panel{padding:48px 44px;display:flex;flex-direction:column;justify-content:center;min-height:340px;width:min(920px,100%);
+  --spin:7s;border:1.5px solid transparent;outline:1px solid color-mix(in srgb,var(--acc) 22%,transparent);outline-offset:-13px;
+  background:
+    radial-gradient(120% 90% at 85% -20%,color-mix(in srgb,var(--acc) 26%,transparent),transparent 60%),
+    linear-gradient(165deg,#241c15,var(--coal) 60%),
+    conic-gradient(from var(--angle),transparent 0deg,var(--acc) 42deg,transparent 95deg,rgba(250,246,237,.55) 165deg,transparent 215deg,var(--acc) 302deg,transparent 345deg);
+  background-clip:padding-box,padding-box,border-box;
+  animation:spinAngle var(--spin) linear infinite}
+.feature-panel:hover{--spin:2.2s}
+.feature-panel .corner{border-color:var(--acc);width:26px;height:26px;filter:drop-shadow(0 0 7px var(--acc));animation:cornerPulse 3.2s var(--ease-snap) infinite}
 .feature.flip .feature-panel{margin-left:auto}
 .feature-panel .card-title{position:relative}
 .feature-panel .card-title::after{content:attr(data-index);position:absolute;right:0;top:-14px;font-family:var(--disp);font-weight:800;font-size:clamp(52px,7vw,88px);line-height:1;color:transparent;-webkit-text-stroke:2px var(--acc);opacity:.85;pointer-events:none}
