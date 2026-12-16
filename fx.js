@@ -114,11 +114,9 @@
 
   /* ── Colour cursor trail + reactive ring (fine pointers only) ── */
   if (finePointer && !reduced) {
-    document.documentElement.classList.add('has-cursor');
     const palette = ['#FF5E00', '#C6FF00', '#FF2E1F', '#FFC400', '#2DD4BF'];
     const cv = document.createElement('canvas'); cv.id = 'cursorCanvas'; document.body.appendChild(cv);
     const cx = cv.getContext('2d');
-    const ring = document.createElement('div'); ring.className = 'cursor-ring'; document.body.appendChild(ring);
     let W, H; const rs = () => { W = cv.width = innerWidth; H = cv.height = innerHeight; };
     rs(); addEventListener('resize', rs);
     let mx = innerWidth / 2, my = innerHeight / 2, rx = mx, ry = my, scale = 1, tScale = 1, distAcc = 0, ci = 0;
@@ -141,9 +139,6 @@
         cx.beginPath(); cx.arc(p.x, p.y, Math.max(.5, p.s * p.l), 0, 7); cx.fill();
       }
       cx.globalAlpha = 1;
-      rx += (mx - rx) * .16; ry += (my - ry) * .16; scale += (tScale - scale) * .18;
-      ring.style.transform = `translate3d(${rx}px,${ry}px,0) translate(-50%,-50%) rotate(${distAcc * .15 % 90}deg) scale(${scale.toFixed(3)})`;
-      ring.style.borderColor = palette[ci];
     })();
   }
 
