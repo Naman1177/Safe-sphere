@@ -84,26 +84,16 @@
 
     <article class="feature reveal" style="--acc:#C6FF00">
       <div class="card mini-card m-helmet feature-panel">
-        <div class="card-title"><span class="mono-tag">01 · Personnel</span>Helmet status</div>
+        <div class="card-title" data-index="01"><span class="mono-tag">01 · Personnel</span>Helmet status</div>
         <p class="feature-desc">Is the helmet on the head it protects? Worn status and motion — resting, walking, running, falling — fused into one personnel signal.</p>
         <div class="status-wrap"><span class="status-badge" id="helmetStatus">Checking…</span></div>
         <div class="motion-indicator"><span class="motion-icon" id="motionIcon">🧍</span><span class="motion-text" id="motionText">RESTING</span></div>
       </div>
-      <figure class="feature-media">
-        <img data-parallax src="assets/miner-helmet.svg" alt="Miner wearing an amber safety helmet with headlamp underground">
-        <span class="feature-index">01</span>
-        <figcaption>SS-01 · on the head, on the job</figcaption>
-      </figure>
     </article>
 
     <article class="feature flip reveal" style="--acc:#FF2E1F">
-      <figure class="feature-media">
-        <img data-parallax src="assets/fire-danger.svg" alt="Flames and embers inside a dark mine tunnel">
-        <span class="feature-index">02</span>
-        <figcaption>Ignition · zero tolerance</figcaption>
-      </figure>
       <div class="card mini-card m-fire fire-alarm feature-panel" id="fireAlarm">
-        <div class="card-title"><span class="mono-tag">02 · Thermal watch</span>🔥 Fire detection</div>
+        <div class="card-title" data-index="02"><span class="mono-tag">02 · Thermal watch</span>🔥 Fire detection</div>
         <p class="feature-desc">A flame sensor stares into the dark so humans don't have to. The instant it trips, the whole dashboard goes red.</p>
         <div class="flame-animation" id="flameIcon" style="display:none">🔥</div>
         <div class="danger-text" id="dangerText" style="display:none">DANGER!</div>
@@ -114,28 +104,18 @@
 
     <article class="feature reveal" style="--acc:#FF5E00">
       <div class="card mini-card m-env feature-panel">
-        <div class="card-title"><span class="mono-tag">03 · Atmosphere</span>🌡 Environmental</div>
+        <div class="card-title" data-index="03"><span class="mono-tag">03 · Atmosphere</span>🌡 Environmental</div>
         <p class="feature-desc">Heat and humidity are silent shift-enders. Continuous readings warn the surface before exhaustion does.</p>
         <div class="temp-hum-display">
           <div class="temp-hum-item"><div class="sensor-label">Temperature</div><div class="sensor-value" id="tempValue">--°C</div><div class="gauge"><i id="gaugeTemp" data-for="tempValue" data-min="-10" data-max="50"></i></div></div>
           <div class="temp-hum-item"><div class="sensor-label">Humidity</div><div class="sensor-value" id="humValue">--%</div><div class="gauge"><i id="gaugeHum" data-for="humValue" data-min="0" data-max="100"></i></div></div>
         </div>
       </div>
-      <figure class="feature-media">
-        <img data-parallax src="assets/environment.svg" alt="Condensation-covered gauges in humid mine air">
-        <span class="feature-index">03</span>
-        <figcaption>Heat · humidity · watched live</figcaption>
-      </figure>
     </article>
 
     <article class="feature flip reveal" style="--acc:#2DD4BF">
-      <figure class="feature-media">
-        <img data-parallax src="assets/pressure-depth.svg" alt="Mine shaft cage descending with pressure instruments">
-        <span class="feature-index">04</span>
-        <figcaption>Depth · pressure · position</figcaption>
-      </figure>
       <div class="card mini-card m-atmo feature-panel">
-        <div class="card-title"><span class="mono-tag">04 · Pressure field</span>📊 Atmospheric data</div>
+        <div class="card-title" data-index="04"><span class="mono-tag">04 · Pressure field</span>📊 Atmospheric data</div>
         <p class="feature-desc">Pressure and altitude pin every worker in the shaft — how deep, how low the air is pressing, second by second.</p>
         <div class="temp-hum-display">
           <div class="temp-hum-item"><div class="sensor-label">Pressure</div><div class="sensor-value" id="pressureValue">-- hPa</div><div class="gauge"><i id="gaugePressure" data-for="pressureValue" data-min="980" data-max="1040"></i></div></div>
