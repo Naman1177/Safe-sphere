@@ -1,170 +1,156 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mining Helmet Digital Twin - Safety Dashboard</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
-    <link rel="stylesheet" href="style.css">
-    <script src="script.js"></script>
-
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAFE SPHERE — Real-Time Mining Safety Twin</title>
+<meta name="description" content="SafeSphere: a LoRa-enabled smart helmet digital twin streaming gas, fall and atmospheric telemetry to one live safety dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <!-- Danger Overlay -->
-    <div class="danger-overlay" id="dangerOverlay"></div>
-    
-    <!-- Danger Sign -->
-    <div class="danger-sign" id="dangerSign">
-        <div class="danger-sign-icon">⚠️</div>
-        <div class="danger-sign-text">DANGER!</div>
+<div class="grain" aria-hidden="true"></div>
+
+<div class="danger-overlay" id="dangerOverlay"></div>
+<div class="danger-sign" id="dangerSign"><div class="danger-sign-icon">⚠</div><div class="danger-sign-text">DANGER!</div></div>
+<div class="alert-banner" id="freefallAlert">CRITICAL — FREE FALL DETECTED · EMERGENCY RESPONSE REQUIRED</div>
+
+<!-- ══════════ HERO · MeshBackground canvas + kinetic type ══════════ -->
+<header class="hero" id="top">
+  <canvas id="meshCanvas" aria-hidden="true"></canvas>
+  <div class="hero-grid-overlay" aria-hidden="true"></div>
+  <div class="hero-inner" id="heroInner">
+    <p class="eyebrow reveal-line"><span><i class="live-dot"></i>LoRa telemetry · sub-GHz · off-grid mesh</span></p>
+    <h1 class="display" aria-label="Safe Sphere">
+      <span class="reveal-line"><span>SAFE</span></span>
+      <span class="reveal-line"><span class="outline-text">SPHERE<em class="reg">®</em></span></span>
+    </h1>
+    <p class="hero-sub reveal-line"><span>The helmet that phones home before anyone has to shout. Gas, falls, heat and thin air — streamed live to the surface, second by second.</span></p>
+    <div class="hero-cta reveal-line"><span class="cta-row">
+      <a class="btn btn-primary magnetic" href="#live"><span>Open live monitor</span><b aria-hidden="true">↓</b></a>
+      <button class="btn btn-ghost magnetic" id="demoToggle" type="button"><span>Simulate feed</span></button>
+    </span></div>
+    <dl class="hero-stats reveal-line"><span class="stats-row">
+      <div><dt>Poll rate</dt><dd>1s live</dd></div>
+      <div><dt>Sensors</dt><dd>15 channels</dd></div>
+      <div><dt>Radio</dt><dd>LoRa sub-GHz</dd></div>
+      <div><dt>Infrastructure</dt><dd>Zero towers</dd></div>
+    </span></dl>
+  </div>
+  <div class="hero-hud hud-tl" aria-hidden="true">DIGITAL TWIN / SS-01</div>
+  <div class="hero-hud hud-br" aria-hidden="true">SCROLL ↓</div>
+</header>
+
+<div class="ticker" aria-hidden="true"><div class="ticker-track" id="tickerTrack"></div></div>
+
+<div class="container" id="live">
+  <div class="section-head reveal">
+    <p class="mono-tag">01 — Live safety monitor</p>
+    <h2>Every breath,<br><span class="accent-word">accounted for.</span></h2>
+  </div>
+
+  <div class="grid">
+    <div class="card danger-meter-card reveal">
+      <div class="card-title"><span class="mono-tag">Threat index</span>☢ Danger level monitor</div>
+      <div class="danger-level-text danger-level-safe" id="dangerLevelText">SAFE</div>
+      <div class="danger-meter-container"><div class="danger-meter-fill" id="dangerMeterFill" style="width:0%"></div></div>
+      <div class="danger-meter-labels"><span>Safe 0%</span><span>Caution 25%</span><span>Warning 50%</span><span>Danger 75%</span><span>Critical 100%</span></div>
+      <div class="gas-readings">
+        <div class="gas-reading-item"><div class="gas-reading-label">CH4 Level</div><div class="gas-reading-value" id="ch4Reading">0</div></div>
+        <div class="gas-reading-item"><div class="gas-reading-label">CO Level</div><div class="gas-reading-value" id="coReading">0</div></div>
+        <div class="gas-reading-item"><div class="gas-reading-label">LPG / Smoke</div><div class="gas-reading-value" id="smokeReading">0</div></div>
+      </div>
     </div>
 
-    <div class="alert-banner" id="freefallAlert">
-        ⚠️ CRITICAL: FREE FALL DETECTED! EMERGENCY RESPONSE REQUIRED ⚠️
+    <div id="viewer-container" class="reveal">
+      <canvas id="threeCanvas"></canvas>
+      <div class="viewer-hud viewer-hud-tl">HELMET TWIN<span>SS-01 · drag to orbit · scroll to zoom · poses live from motion state</span></div>
+      <div class="viewer-hud viewer-hud-br" id="viewerMotionHud">STATE · RESTING</div>
+      <span class="corner c-tl"></span><span class="corner c-tr"></span><span class="corner c-bl"></span><span class="corner c-br"></span>
     </div>
 
-    <div class="container">
-        <div class="header">
-            <h1>SAFE SPHERE</h1>
-            <p class="subtitle">Real-Time Safety Monitoring System</p>
+    <div class="card mini-card m-helmet reveal">
+      <div class="card-title"><span class="mono-tag">Personnel</span>Helmet status</div>
+      <div class="status-wrap"><span class="status-badge" id="helmetStatus">Checking…</span></div>
+      <div class="motion-indicator"><span class="motion-icon" id="motionIcon">🧍</span><span class="motion-text" id="motionText">RESTING</span></div>
+    </div>
+
+    <div class="card mini-card m-fire fire-alarm reveal" id="fireAlarm">
+      <div class="card-title"><span class="mono-tag">Thermal watch</span>🔥 Fire detection</div>
+      <div class="flame-animation" id="flameIcon" style="display:none">🔥</div>
+      <div class="danger-text" id="dangerText" style="display:none">DANGER!</div>
+      <div class="sensor-label">Flame sensor</div><div class="sensor-value" id="flameValue">--</div>
+      <div class="fire-state" id="fireState">No flame · clear</div>
+    </div>
+
+    <div class="card mini-card m-env reveal">
+      <div class="card-title"><span class="mono-tag">Atmosphere</span>🌡 Environmental</div>
+      <div class="temp-hum-display">
+        <div class="temp-hum-item"><div class="sensor-label">Temperature</div><div class="sensor-value" id="tempValue">--°C</div><div class="gauge"><i id="gaugeTemp" data-for="tempValue" data-min="-10" data-max="50"></i></div></div>
+        <div class="temp-hum-item"><div class="sensor-label">Humidity</div><div class="sensor-value" id="humValue">--%</div><div class="gauge"><i id="gaugeHum" data-for="humValue" data-min="0" data-max="100"></i></div></div>
+      </div>
+    </div>
+
+    <div class="card mini-card m-atmo reveal">
+      <div class="card-title"><span class="mono-tag">Pressure field</span>📊 Atmospheric data</div>
+      <div class="temp-hum-display">
+        <div class="temp-hum-item"><div class="sensor-label">Pressure</div><div class="sensor-value" id="pressureValue">-- hPa</div><div class="gauge"><i id="gaugePressure" data-for="pressureValue" data-min="980" data-max="1040"></i></div></div>
+        <div class="temp-hum-item"><div class="sensor-label">Altitude</div><div class="sensor-value" id="heightValue">-- m</div><div class="gauge"><i id="gaugeHeight" data-for="heightValue" data-min="0" data-max="1000"></i></div></div>
+      </div>
+    </div>
+
+    <!-- ONE chart at a time: sensor tabs swap the series, stats follow -->
+    <div class="card chart-stage reveal" id="chartStage" style="--chart-color:#FF5E00">
+      <div class="chart-head">
+        <div>
+          <span class="mono-tag" style="color:var(--chart-color)">Gas telemetry · live</span>
+          <h3 class="chart-title" id="chartSensorName">Methane <span>CH₄</span></h3>
         </div>
-
-        <div class="grid">
-            <!-- Danger Meter -->
-            <div class="card danger-meter-card">
-                <div class="card-title">☢️ Danger Level Monitor</div>
-                <div class="danger-level-text" id="dangerLevelText">SAFE</div>
-                <div class="danger-meter-container">
-                    <div class="danger-meter-fill" id="dangerMeterFill" style="width: 0%"></div>
-                </div>
-                <div class="danger-meter-labels">
-                    <span>Safe (0%)</span>
-                    <span>Caution (25%)</span>
-                    <span>Warning (50%)</span>
-                    <span>Danger (75%)</span>
-                    <span>Critical (100%)</span>
-                </div>
-                <div class="gas-readings">
-                    <div class="gas-reading-item">
-                        <div class="gas-reading-label">CH4 Level</div>
-                        <div class="gas-reading-value" id="ch4Reading">0</div>
-                    </div>
-                    <div class="gas-reading-item">
-                        <div class="gas-reading-label">CO Level</div>
-                        <div class="gas-reading-value" id="coReading">0</div>
-                    </div>
-                    <div class="gas-reading-item">
-                        <div class="gas-reading-label">LPG/Smoke</div>
-                        <div class="gas-reading-value" id="smokeReading">0</div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 3D Viewer -->
-            <div id="viewer-container">
-                <canvas id="threeCanvas"></canvas>
-            </div>
-
-            <!-- Helmet Status -->
-            <div class="card">
-                <div class="card-title">Helmet Status</div>
-                <div style="text-align: center; padding: 20px;">
-                    <span class="status-badge" id="helmetStatus">Checking...</span>
-                </div>
-                <div class="motion-indicator">
-                    <span class="motion-icon" id="motionIcon">🚶</span>
-                    <span class="motion-text" id="motionText">RESTING</span>
-                </div>
-            </div>
-
-            <!-- Fire Alarm -->
-            <div class="card fire-alarm" id="fireAlarm">
-                <div class="card-title">🔥 Fire Detection</div>
-                <div class="flame-animation" id="flameIcon" style="display: none;">🔥</div>
-                <div class="danger-text" id="dangerText" style="display: none;">DANGER!</div>
-                <div class="sensor-label">Flame Sensor</div>
-                <div class="sensor-value" id="flameValue">--</div>
-            </div>
-
-            <!-- Temperature & Humidity -->
-            <div class="card">
-                <div class="card-title">🌡️ Environmental Conditions</div>
-                <div class="temp-hum-display">
-                    <div class="temp-hum-item">
-                        <div class="sensor-label">Temperature</div>
-                        <div class="sensor-value" id="tempValue">--°C</div>
-                    </div>
-                    <div class="temp-hum-item">
-                        <div class="sensor-label">Humidity</div>
-                        <div class="sensor-value" id="humValue">--%</div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Pressure & Height -->
-            <div class="card">
-                <div class="card-title">📊 Atmospheric Data</div>
-                <div class="temp-hum-display">
-                    <div class="temp-hum-item">
-                        <div class="sensor-label">Pressure</div>
-                        <div class="sensor-value" id="pressureValue">-- hPa</div>
-                    </div>
-                    <div class="temp-hum-item">
-                        <div class="sensor-label">Altitude</div>
-                        <div class="sensor-value" id="heightValue">-- m</div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Methane Graph -->
-            <div class="card">
-                <div class="card-title">💨 Methane (CH4) Level</div>
-                <div class="chart-container">
-                    <canvas id="ch4Chart"></canvas>
-                </div>
-            </div>
-
-            <!-- Carbon Monoxide Graph -->
-            <div class="card">
-                <div class="card-title">☠️ Carbon Monoxide (CO) Level</div>
-                <div class="chart-container">
-                    <canvas id="coChart"></canvas>
-                </div>
-            </div>
-
-            <!-- Ammonia Graph -->
-            <div class="card">
-                <div class="card-title">⚗️ Ammonia (NH3) Level</div>
-                <div class="chart-container">
-                    <canvas id="nh3Chart"></canvas>
-                </div>
-            </div>
-
-            <!-- Smoke/LPG Graph -->
-            <div class="card">
-                <div class="card-title">🌫️ Smoke/LPG Level</div>
-                <div class="chart-container">
-                    <canvas id="smokeChart"></canvas>
-                </div>
-            </div>
-
-            <!-- Oxygen Graph -->
-            <div class="card">
-                <div class="card-title">💨 Oxygen (O2) Level</div>
-                <div class="chart-container">
-                    <canvas id="oxygenChart"></canvas>
-                </div>
-            </div>
+        <div class="chart-live">
+          <div class="chart-bigvalue"><span id="chartActiveValue">--</span><small id="chartActiveUnit">ppm</small></div>
+          <div class="chart-live-meta"><span class="chart-trend" id="chartTrend">—</span><span class="chart-status safe" id="chartStatus">STABLE</span></div>
         </div>
-    </div>
+      </div>
 
-    <div class="connection-status">
-        <div class="status-dot" id="statusDot"></div>
-        <span id="statusText">Connected</span>
-    </div>
+      <div class="sensor-tabs" role="tablist" aria-label="Sensor">
+        <button class="sensor-tab active" data-sensor="ch4" role="tab"><i>CH₄</i>Methane<b id="tabVal-ch4">--</b></button>
+        <button class="sensor-tab" data-sensor="co" role="tab"><i>CO</i>Carbon monoxide<b id="tabVal-co">--</b></button>
+        <button class="sensor-tab" data-sensor="nh3" role="tab"><i>NH₃</i>Ammonia<b id="tabVal-nh3">--</b></button>
+        <button class="sensor-tab" data-sensor="smoke" role="tab"><i>LPG</i>Smoke / LPG<b id="tabVal-smoke">--</b></button>
+        <button class="sensor-tab" data-sensor="oxygen" role="tab"><i>O₂</i>Oxygen<b id="tabVal-oxygen">--</b></button>
+      </div>
 
-    
+      <div class="chart-container chart-container-big"><canvas id="mainChart"></canvas></div>
+
+      <div class="chart-foot">
+        <dl class="chart-stats">
+          <div><dt>Peak</dt><dd id="chartPeak">--</dd></div>
+          <div><dt>Average</dt><dd id="chartAvg">--</dd></div>
+          <div><dt>Trough</dt><dd id="chartMin">--</dd></div>
+          <div><dt>Samples</dt><dd id="chartSamples">0</dd></div>
+        </dl>
+        <div class="window-pills" aria-label="Time window">
+          <button data-window="20">20s</button><button data-window="40" class="active">40s</button><button data-window="60">60s</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-foot reveal">
+    <span>SAFESPHERE® — edge sensing · LoRa uplink · surface twin</span>
+    <span class="hazard-strip" aria-hidden="true"></span>
+    <span>Built for the places Wi-Fi fears to tread.</span>
+  </footer>
+</div>
+
+<div class="connection-status"><div class="status-dot" id="statusDot"></div><span id="statusText">Connecting…</span></div>
+
+<script src="miner.js"></script>
+<script src="script.js"></script>
+<script src="fx.js"></script>
 </body>
 </html>
