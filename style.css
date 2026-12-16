@@ -13,7 +13,25 @@
 }
 *{margin:0;padding:0;box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{font-family:var(--body);background:var(--ivory);color:var(--ink);overflow-x:hidden;-webkit-font-smoothing:antialiased}
+body{font-family:var(--body);color:var(--ivory);overflow-x:hidden;-webkit-font-smoothing:antialiased;position:relative;
+  background:
+    radial-gradient(55% 40% at 88% -2%,rgba(255,94,0,.22),transparent 62%),
+    radial-gradient(48% 36% at -4% 58%,rgba(198,255,0,.11),transparent 60%),
+    radial-gradient(42% 34% at 104% 88%,rgba(255,46,31,.13),transparent 62%),
+    linear-gradient(rgba(250,246,237,.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(250,246,237,.035) 1px,transparent 1px),
+    var(--coal);
+  background-size:auto,auto,auto,72px 72px,72px 72px,auto;background-attachment:fixed}
+/* slow-drifting aurora sheen over the coal field */
+body::before{content:"";position:fixed;inset:-25%;z-index:0;pointer-events:none;opacity:.55;
+  background:
+    radial-gradient(38% 30% at 22% 18%,rgba(255,94,0,.14),transparent 70%),
+    radial-gradient(34% 28% at 82% 72%,rgba(198,255,0,.09),transparent 70%);
+  animation:bgDrift 26s var(--ease-snap) infinite alternate}
+@keyframes bgDrift{from{transform:translate3d(-2%,-1%,0) rotate(0deg)}to{transform:translate3d(2.5%,2%,0) rotate(1.5deg)}}
+.container{position:relative;z-index:1}
+::-webkit-scrollbar{width:11px}::-webkit-scrollbar-track{background:var(--coal)}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--amber),#8A3A00);border-radius:99px;border:2px solid var(--coal)}
 ::selection{background:var(--amber);color:#fff}
 
 /* film grain over everything — kills gradient banding */
@@ -79,7 +97,7 @@ body{font-family:var(--body);background:var(--ivory);color:var(--ink);overflow-x
 .container{max-width:1440px;margin:0 auto;padding:70px 32px 40px}
 .section-head{margin-bottom:40px}
 .section-head h2{font-family:var(--disp);font-weight:800;font-size:clamp(38px,6vw,84px);line-height:.98;letter-spacing:-.035em;text-transform:uppercase;margin-top:14px}
-.accent-word{color:transparent;-webkit-text-stroke:1.5px var(--ink)}
+.accent-word{color:transparent;-webkit-text-stroke:1.5px var(--ivory)}
 .mono-tag{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.26em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:8px}
 .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:18px;perspective:1200px}
 .grid>*{grid-column:span 12}
@@ -137,7 +155,7 @@ body{font-family:var(--body);background:var(--ivory);color:var(--ink);overflow-x
 
 /* status & sensors */
 /* ── MINI CARDS: dark accent-glow bento row ── */
-.mini-card{--acc:var(--lime);color:var(--ivory);border-color:rgba(250,246,237,.14);padding:28px 24px;container-type:inline-size;
+.mini-card{--acc:var(--lime);color:var(--ivory);border-color:rgba(250,246,237,.2);padding:28px 24px;container-type:inline-size;box-shadow:0 28px 54px -22px rgba(0,0,0,.75),0 0 34px -8px color-mix(in srgb,var(--acc) 28%,transparent);
   background:radial-gradient(120% 90% at 85% -20%,color-mix(in srgb,var(--acc) 26%,transparent),transparent 60%),linear-gradient(165deg,#241c15,var(--coal) 60%)}
 .mini-card::after{background:radial-gradient(300px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--acc) 22%,transparent),transparent 65%)}
 .mini-card .card-title{border-color:rgba(250,246,237,.14);color:var(--ivory)}
@@ -221,7 +239,7 @@ body{font-family:var(--body);background:var(--ivory);color:var(--ink);overflow-x
   .feature-panel{padding:32px 24px;min-height:0;width:100%}
   .feature.flip .feature-panel{margin-left:0}
 }
-.site-foot{display:flex;align-items:center;gap:22px;justify-content:space-between;flex-wrap:wrap;margin-top:54px;padding-top:22px;border-top:1px solid var(--hairline);font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--smoke)}
+.site-foot{display:flex;align-items:center;gap:22px;justify-content:space-between;flex-wrap:wrap;margin-top:54px;padding-top:22px;border-top:1px solid rgba(250,246,237,.16);font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:rgba(250,246,237,.5)}
 .hazard-strip{width:150px;height:12px;flex:none;background:repeating-linear-gradient(-45deg,var(--ink) 0 10px,var(--amber) 10px 20px)}
 
 /* fixed chrome & alerts (classes/ids consumed by script.js — untouched) */
