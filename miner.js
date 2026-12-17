@@ -21,13 +21,14 @@ window.buildMiner = function (THREE) {
   const world = new THREE.Group();
 
   /* ── Stage: turntable disc, hazard ring, crates, barrel ── */
+  const stageGroup = new THREE.Group(); world.add(stageGroup);
   const disc = mesh(new THREE.CylinderGeometry(1.75, 1.9, .14, 48), M(0x26201A, .6, .3), 0, -.07, 0);
-  disc.receiveShadow = true; world.add(disc);
+  disc.receiveShadow = true; stageGroup.add(disc);
   const ring1 = mesh(new THREE.TorusGeometry(1.55, .018, 8, 64), MAT.ledG, 0, .012, 0); ring1.rotation.x = Math.PI / 2;
   const ring2 = mesh(new THREE.TorusGeometry(1.9, .014, 8, 64), M(0xFF5E00, .4, .2, 0xFF5E00, .8), 0, .012, 0); ring2.rotation.x = Math.PI / 2;
-  world.add(ring1, ring2);
+  stageGroup.add(ring1, ring2);
   const hazard = mesh(new THREE.CylinderGeometry(1.92, 1.92, .05, 48, 1, true), M(0xFF5E00, .5), 0, -.1, 0);
-  hazard.material.side = THREE.DoubleSide; world.add(hazard);
+  hazard.material.side = THREE.DoubleSide; stageGroup.add(hazard);
 
   function crate(w, h, d, x, y, z, ry) {
     const g = new THREE.Group();
@@ -38,18 +39,19 @@ window.buildMiner = function (THREE) {
       g.add(mesh(new THREE.BoxGeometry(.06, h, .02), MAT.dark, x, 0, d / 2 + .006)));
     g.position.set(x, y, z); g.rotation.y = ry; return g;
   }
-  world.add(crate(.72, .52, .55, 0, .26, -.38, .06));            // the sitting crate
-  world.add(crate(.46, .38, .4, .78, .19, -.62, -.4));           // side stack
+  stageGroup.add(crate(.72, .52, .55, 0, .26, -.38, .06));            // the sitting crate
+  stageGroup.add(crate(.46, .38, .4, .78, .19, -.62, -.4));           // side stack
   const barrel = mesh(new THREE.CylinderGeometry(.21, .21, .56, 20), M(0xB45309, .55, .35), -1.02, .28, -.55);
   const barrelRing = mesh(new THREE.TorusGeometry(.215, .015, 8, 24), MAT.dark, -1.02, .4, -.55); barrelRing.rotation.x = Math.PI / 2;
-  world.add(barrel, barrelRing);
+  stageGroup.add(barrel, barrelRing);
 
   /* ── Mine tunnel treadmill: ribs, sleepers, lamps stream past ── */
   const tunnelParts = [];
+  const tunnelGroup = new THREE.Group(); world.add(tunnelGroup);
   const floor = mesh(new THREE.BoxGeometry(4.8, .06, 30), M(0x1D1712, .9), 0, -.03, 0);
-  floor.receiveShadow = true; world.add(floor);
+  floor.receiveShadow = true; tunnelGroup.add(floor);
   [-0.38, 0.38].forEach(x => { // rails (continuous, no motion needed)
-    const rail = mesh(new THREE.BoxGeometry(.07, .05, 30), MAT.metal, x, .045, 0); world.add(rail);
+    const rail = mesh(new THREE.BoxGeometry(.07, .05, 30), MAT.metal, x, .045, 0); tunnelGroup.add(rail);
   });
   const rockLow = M(0x2A2018, .95), ribMat = M(0x3A2B1C, .9);
   const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64;
@@ -60,11 +62,11 @@ window.buildMiner = function (THREE) {
     const rib = new THREE.Group();
     const arch = mesh(new THREE.TorusGeometry(2.15, .09, 8, 22, Math.PI), ribMat, 0, .95, 0); rib.add(arch);
     [-2.15, 2.15].forEach(x => rib.add(mesh(new THREE.CylinderGeometry(.07, .09, .95, 8), ribMat, x, .47, 0)));
-    rib.position.z = -14 + i * 2; world.add(rib); tunnelParts.push(rib);
+    rib.position.z = -14 + i * 2; tunnelGroup.add(rib); tunnelParts.push(rib);
   }
   for (let i = 0; i < 36; i++) { // sleepers
     const s = mesh(new THREE.BoxGeometry(1.15, .05, .22), MAT.woodDark, 0, .025, -14 + i * .8);
-    world.add(s); tunnelParts.push(s);
+    tunnelGroup.add(s); tunnelParts.push(s);
   }
   for (let i = 0; i < 7; i++) { // hanging cable lamps
     const lamp = new THREE.Group();
@@ -72,12 +74,12 @@ window.buildMiner = function (THREE) {
     lamp.add(mesh(new THREE.SphereGeometry(.07, 10, 8), MAT.lens, 0, -.58, 0));
     const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
     spr.scale.set(1.15, 1.15, 1); spr.position.y = -.58; lamp.add(spr);
-    lamp.position.set(0, 3.05, -13 + i * 4); world.add(lamp); tunnelParts.push(lamp);
+    lamp.position.set(0, 3.05, -13 + i * 4); tunnelGroup.add(lamp); tunnelParts.push(lamp);
   }
   for (let i = 0; i < 8; i++) { // low rock chunks at the walls
     [-2.05, 2.05].forEach(x => {
       const rock = mesh(new THREE.DodecahedronGeometry(.34 + (i % 3) * .08), rockLow, x, .22, -13 + i * 3.4 + (x > 0 ? 1.4 : 0));
-      rock.rotation.set(i, i * 1.7, 0); world.add(rock); tunnelParts.push(rock);
+      rock.rotation.set(i, i * 1.7, 0); tunnelGroup.add(rock); tunnelParts.push(rock);
     });
   }
 
@@ -161,7 +163,7 @@ window.buildMiner = function (THREE) {
   const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xFFD9A0, size: .02, transparent: true, opacity: .55, depthWrite: false }));
   world.add(dust);
 
-  return { world, root, tumble, pelvis, torso, headG, armL, armR, legL, legR, spot, beam, antTip, chestLed, chestLed2, dust, phase: 0, tunnelParts, tunnelSpeed: 0 };
+  return { world, root, tumble, pelvis, torso, headG, armL, armR, legL, legR, spot, beam, antTip, chestLed, chestLed2, dust, phase: 0, tunnelParts, tunnelSpeed: 0, tunnelGroup, stageGroup };
 };
 
 /* ── Pose blender: damp every joint toward the state's target ── */
@@ -169,7 +171,7 @@ window.poseMiner = function (rig, state, dt, t) {
   const d = (cur, tgt, l = 7) => cur + (tgt - cur) * (1 - Math.exp(-l * dt));
   const P = rig.phase;
   let hipY = .88, rootZ = .3, lean = .06, headX = .05, headY = Math.sin(t * .45) * .12;
-  let hipL = 0, kneeL = .06, hipR = 0, kneeR = .06, shL = .08, shR = .08, elL = -.25, elR = -.25;
+  let hipL = 0, kneeL = .06, hipR = 0, kneeR = .06, shL = .08, shR = .08, elL = -.25, elR = -.25, shLz = .14, shRz = -.14;
   let tumbleX = 0, tumbleZ = 0, rootY = 0;
 
   if (state === 'resting') {                       // sitting on the crate, catching breath
@@ -189,15 +191,16 @@ window.poseMiner = function (rig, state, dt, t) {
     shL = Math.sin(ph + Math.PI) * a * .8; shR = Math.sin(ph) * a * .8;
     elL = elR = run ? -.95 : -.45; headY = Math.sin(ph * .5) * .06;
     rig.torso.scale.setScalar(1);
-  } else if (state === 'freefall') {               // flailing, tumbling, lamp sweeping
-    rig.phase += dt * 6;
-    tumbleX = Math.sin(t * 1.15) * 1.25; tumbleZ = Math.sin(t * .8) * .7;
-    rootY = .4 + Math.sin(t * 1.7) * .18; rootZ = .1; hipY = .85;
-    hipL = -.7 + Math.sin(rig.phase) * .8; hipR = -.5 + Math.cos(rig.phase * 1.3) * .8;
-    kneeL = .5 + Math.sin(rig.phase * 1.7) * .5; kneeR = .5 + Math.cos(rig.phase) * .5;
-    shL = -2.4 + Math.sin(rig.phase * 1.4) * .9; shR = -2.1 + Math.cos(rig.phase * 1.8) * .9;
-    elL = -.4 + Math.sin(rig.phase * 2.2) * .5; elR = -.4 + Math.cos(rig.phase * 1.9) * .5;
-    headX = -.3; headY = Math.sin(t * 2.1) * .4;
+  } else if (state === 'freefall') {               // upright, plunging down the shaft, arms windmilling
+    rig.phase += dt * 7;
+    tumbleX = -.38 + Math.sin(t * 1.3) * .16; tumbleZ = Math.sin(t * .9) * .28;
+    rootY = 0; rootZ = .1; hipY = .86;
+    hipL = -.35 + Math.sin(rig.phase) * .5; hipR = -.25 + Math.cos(rig.phase * 1.3) * .5;
+    kneeL = .6 + Math.sin(rig.phase * 1.7) * .4; kneeR = .6 + Math.cos(rig.phase) * .4;
+    shL = -2.7 + Math.sin(rig.phase * 1.4) * .7; shR = -2.5 + Math.cos(rig.phase * 1.8) * .7;
+    shLz = -.95; shRz = .95;
+    elL = -.5 + Math.sin(rig.phase * 2.2) * .45; elR = -.5 + Math.cos(rig.phase * 1.9) * .45;
+    headX = .35; headY = Math.sin(t * 2.1) * .3;
     rig.torso.scale.setScalar(1);
   }
   if (state !== 'resting') rig.torso.scale.setScalar(1);
@@ -212,8 +215,8 @@ window.poseMiner = function (rig, state, dt, t) {
   rig.headG.rotation.y = d(rig.headG.rotation.y, headY, 3);
   rig.legL.hip.rotation.x = d(rig.legL.hip.rotation.x, hipL); rig.legL.knee.rotation.x = d(rig.legL.knee.rotation.x, kneeL);
   rig.legR.hip.rotation.x = d(rig.legR.hip.rotation.x, hipR); rig.legR.knee.rotation.x = d(rig.legR.knee.rotation.x, kneeR);
-  rig.armL.sh.rotation.x = d(rig.armL.sh.rotation.x, shL); rig.armL.sh.rotation.z = d(rig.armL.sh.rotation.z, .14);
-  rig.armR.sh.rotation.x = d(rig.armR.sh.rotation.x, shR); rig.armR.sh.rotation.z = d(rig.armR.sh.rotation.z, -.14);
+  rig.armL.sh.rotation.x = d(rig.armL.sh.rotation.x, shL); rig.armL.sh.rotation.z = d(rig.armL.sh.rotation.z, shLz);
+  rig.armR.sh.rotation.x = d(rig.armR.sh.rotation.x, shR); rig.armR.sh.rotation.z = d(rig.armR.sh.rotation.z, shRz);
   rig.armL.el.rotation.x = d(rig.armL.el.rotation.x, elL); rig.armR.el.rotation.x = d(rig.armR.el.rotation.x, elR);
 
   rig.spot.intensity = state === 'freefall' ? 1.4 + Math.sin(t * 31) * .5 : 1.55 + Math.sin(t * 23) * .07;
@@ -221,12 +224,19 @@ window.poseMiner = function (rig, state, dt, t) {
   rig.antTip.material.emissiveIntensity = Math.sin(t * 4.2) > 0 ? 2.2 : .15;
   rig.chestLed.material.emissiveIntensity = Math.sin(t * 2.4) > 0 ? 2 : .6;
 
-  /* treadmill: tunnel streams backward at gait speed, fog thickens/reddens with danger */
-  const speedTarget = state === 'running' ? 3.4 : state === 'walking' ? 1.35 : state === 'freefall' ? 5.5 : 0;
+  /* treadmill: tunnel streams backward at gait speed; in freefall the whole
+     tunnel rotates 90° into a vertical shaft and parts rush UP past the miner */
+  const shaft = state === 'freefall';
+  const speedTarget = state === 'running' ? 3.4 : state === 'walking' ? 1.35 : shaft ? 4.4 : 0;
   rig.tunnelSpeed = d(rig.tunnelSpeed, speedTarget, 3);
+  if (rig.tunnelGroup) {
+    rig.tunnelGroup.rotation.x = d(rig.tunnelGroup.rotation.x, shaft ? -Math.PI / 2 : 0, 2.2);
+    rig.tunnelGroup.position.z = d(rig.tunnelGroup.position.z, shaft ? -1.2 : 0, 2.2); // rotated floor becomes the back wall, parts stream in front of it
+  }
+  if (rig.stageGroup) rig.stageGroup.position.y = d(rig.stageGroup.position.y, shaft ? -3.6 : 0, 2.5);
   if (rig.tunnelParts) for (const o of rig.tunnelParts) {
-    o.position.z -= rig.tunnelSpeed * dt;
-    if (o.position.z < -14) o.position.z += 28;
+    if (shaft) { o.position.z += rig.tunnelSpeed * dt; if (o.position.z > 14) o.position.z -= 28; }
+    else { o.position.z -= rig.tunnelSpeed * dt; if (o.position.z < -14) o.position.z += 28; }
   }
   if (rig.fog) {
     const danger = Math.min(1, ((window.__dangerLevel || 0) + (state === 'freefall' ? 35 : 0)) / 100);
@@ -236,8 +246,9 @@ window.poseMiner = function (rig, state, dt, t) {
 
   const p = rig.dust.geometry.attributes.position;
   for (let i = 0; i < p.count; i++) {
-    let y = p.getY(i) + dt * .06; if (y > 2.5) y = 0; p.setY(i, y);
-    let z = p.getZ(i) - rig.tunnelSpeed * dt * .55; if (z < -1.8) z += 3.6; p.setZ(i, z);
+    // freefall: dust streaks upward (he is plunging down); otherwise gentle drift
+    let y = p.getY(i) + dt * (shaft ? rig.tunnelSpeed * 1.35 : .06); if (y > 2.5) y = 0; p.setY(i, y);
+    let z = p.getZ(i) - (shaft ? 0 : rig.tunnelSpeed * dt * .55); if (z < -1.8) z += 3.6; p.setZ(i, z);
   }
   p.needsUpdate = true;
 };
