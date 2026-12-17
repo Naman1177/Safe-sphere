@@ -51,6 +51,7 @@
         container.addEventListener('pointerdown', e => { dragging = true; px = e.clientX; py = e.clientY; container.setPointerCapture(e.pointerId); });
         container.addEventListener('pointermove', e => { if (!dragging) return;
             yaw -= (e.clientX - px) * .006; pitch = Math.max(.04, Math.min(1.15, pitch + (e.clientY - py) * .004));
+            if (currentMotionState === 'freefall') yaw = Math.max(-1.35, Math.min(1.35, yaw)); // stay in front of the shaft wall
             px = e.clientX; py = e.clientY; });
         ['pointerup', 'pointercancel'].forEach(ev => container.addEventListener(ev, () => dragging = false));
         container.addEventListener('wheel', e => { e.preventDefault();
@@ -229,7 +230,16 @@
             requestAnimationFrame(animate);
             const dt = Math.min(.05, ((now || lastT) - lastT) / 1000 || .016); lastT = now || lastT;
             animationTime += dt;
-            if (!dragging) yaw += dt * .28;
+            if (!dragging) {
+                if (currentMotionState === 'freefall') {
+                    // front-hemisphere sway only — a full 360° orbit would swing
+                    // the camera behind the shaft wall and hide the miner
+                    while (yaw > Math.PI) yaw -= Math.PI * 2;
+                    while (yaw < -Math.PI) yaw += Math.PI * 2;
+                    const targetYaw = Math.sin(animationTime * .45) * 1.1;
+                    yaw += (targetYaw - yaw) * Math.min(1, dt * 2.2);
+                } else yaw += dt * .28;
+            }
             window.poseMiner(rig, currentMotionState, dt, animationTime);
             rig.pelvis.rotation.z += (accTiltTarget.z - rig.pelvis.rotation.z) * .06;
             rig.pelvis.rotation.x += (accTiltTarget.x - rig.pelvis.rotation.x) * .06;
