@@ -5,6 +5,32 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const finePointer = matchMedia('(pointer: fine)').matches;
 
+  /* ── Boot sequence: type lines, fill bar, lift the curtain ── */
+  {
+    const overlay = document.getElementById('bootOverlay');
+    if (overlay) {
+      if (reduced) { overlay.remove(); document.body.classList.remove('booting'); }
+      else {
+        const lines = overlay.querySelectorAll('.boot-line');
+        const fill = document.getElementById('bootBarFill'), pct = document.getElementById('bootPct');
+        lines.forEach((l, i) => setTimeout(() => l.classList.add('on'), 180 + i * 300));
+        let p = 0;
+        const iv = setInterval(() => {
+          p = Math.min(100, p + 3 + Math.random() * 4);
+          if (fill) fill.style.width = p + '%';
+          if (pct) pct.textContent = Math.floor(p) + '%';
+          if (p >= 100) {
+            clearInterval(iv);
+            document.body.classList.remove('booting'); // hero line reveals start now
+            overlay.classList.add('done');
+            setTimeout(() => overlay.remove(), 850);
+          }
+        }, 55);
+        setTimeout(() => { clearInterval(iv); document.body.classList.remove('booting'); overlay.classList.add('done'); setTimeout(() => overlay.remove(), 850); }, 4000); // failsafe
+      }
+    } else document.body.classList.remove('booting');
+  }
+
   /* ── Ticker ─────────────────────────────────────────────── */
   const track = document.getElementById('tickerTrack');
   if (track) {

@@ -13,9 +13,33 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="booting">
 <div class="grain" aria-hidden="true"></div>
 <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+<!-- Boot sequence overlay (removed by fx.js; skipped for reduced motion) -->
+<div class="boot-overlay" id="bootOverlay" aria-hidden="true">
+  <div class="boot-box">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="46" fill="#FFDF00" stroke="#111" stroke-width="5"/>
+      <g fill="#111">
+        <path d="M33 20.6 A34 34 0 0 1 67 20.6 L55.5 40.5 A11 11 0 0 0 44.5 40.5 Z"/>
+        <path d="M33 20.6 A34 34 0 0 1 67 20.6 L55.5 40.5 A11 11 0 0 0 44.5 40.5 Z" transform="rotate(120 50 50)"/>
+        <path d="M33 20.6 A34 34 0 0 1 67 20.6 L55.5 40.5 A11 11 0 0 0 44.5 40.5 Z" transform="rotate(240 50 50)"/>
+        <circle cx="50" cy="50" r="8.5"/>
+      </g>
+    </svg>
+    <div class="boot-lines">
+      <p class="boot-line">SAFESPHERE OS v2.4 — cold boot</p>
+      <p class="boot-line">LoRa uplink .............. <b>OK</b></p>
+      <p class="boot-line">Gas array CH4/CO/NH3/O2 ... <b>OK</b></p>
+      <p class="boot-line">IMU fall detection ........ <b>OK</b></p>
+      <p class="boot-line">Digital twin .............. <b>SYNCED</b></p>
+    </div>
+    <div class="boot-bar"><i id="bootBarFill"></i></div>
+    <span class="boot-pct" id="bootPct">0%</span>
+  </div>
+</div>
 
 <!-- Simulated-feed loader: spinning radiation trefoil, shown ~2.5s on toggle -->
 <div class="feed-loader" id="feedLoader" hidden role="status" aria-label="Establishing simulated feed">

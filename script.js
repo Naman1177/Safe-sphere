@@ -40,12 +40,13 @@
         rig.fog = scene.fog;
 
         // Orbit camera: auto-rotate, drag to orbit, wheel to zoom
-        let yaw = 0.65, pitch = 0.26, radius = 4.6, dragging = false, px = 0, py = 0;
+        let yaw = 0.65, pitch = 0.26, radius = 4.6, dragging = false, px = 0, py = 0, zoomF = 1;
         const placeCamera = () => {
+            const r = radius * zoomF;
             camera.position.set(
-                Math.sin(yaw) * Math.cos(pitch) * radius,
-                1.05 + Math.sin(pitch) * radius,
-                Math.cos(yaw) * Math.cos(pitch) * radius);
+                Math.sin(yaw) * Math.cos(pitch) * r,
+                1.05 + Math.sin(pitch) * r,
+                Math.cos(yaw) * Math.cos(pitch) * r);
             camera.lookAt(0, 1.0, 0);
         };
         container.addEventListener('pointerdown', e => { dragging = true; px = e.clientX; py = e.clientY; container.setPointerCapture(e.pointerId); });
@@ -243,7 +244,14 @@
             window.poseMiner(rig, currentMotionState, dt, animationTime);
             rig.pelvis.rotation.z += (accTiltTarget.z - rig.pelvis.rotation.z) * .06;
             rig.pelvis.rotation.x += (accTiltTarget.x - rig.pelvis.rotation.x) * .06;
+            // freefall: dolly in close + impact shake so the fall feels violent
+            zoomF += ((currentMotionState === 'freefall' ? .72 : 1) - zoomF) * Math.min(1, dt * 2.4);
             placeCamera();
+            if (currentMotionState === 'freefall') {
+                camera.position.x += (Math.random() - .5) * .055;
+                camera.position.y += (Math.random() - .5) * .07;
+                camera.lookAt(0, 1.0, 0);
+            }
             renderer.render(scene, camera);
         }
         requestAnimationFrame(animate);
