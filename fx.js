@@ -77,6 +77,49 @@
     demoBtn.querySelector('span').textContent = on ? 'Demo feed live — tap to stop' : 'Simulate feed';
   };
   demoBtn?.addEventListener('click', () => { window.__safeSphereDemo = !window.__safeSphereDemo; syncDemo(); });
+
+  /* ── Present-mode deck: overrides consumed by demoTelemetry() ── */
+  window.__demoControl = {};
+  const enableDemo = () => { if (!window.__safeSphereDemo) { window.__safeSphereDemo = true; syncDemo(); } };
+  ['ch4', 'co', 'smoke', 'nh3', 'oxygen'].forEach(key => {
+    const input = document.getElementById('ctl-' + key), out = document.getElementById('out-' + key);
+    if (!input) return;
+    input.addEventListener('input', () => {
+      enableDemo();
+      const v = parseFloat(input.value);
+      window.__demoControl[key] = v;
+      out.textContent = key === 'oxygen' ? v.toFixed(1) + '%' : Math.round(v);
+    });
+  });
+  document.querySelectorAll('#ctlMotion button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      enableDemo();
+      document.querySelectorAll('#ctlMotion button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      window.__demoMotion = btn.dataset.motion === 'auto' ? null : btn.dataset.motion;
+    });
+  });
+  const wornBtn = document.getElementById('ctlWorn'), flameBtn = document.getElementById('ctlFlame');
+  wornBtn?.addEventListener('click', () => {
+    enableDemo();
+    window.__demoWorn = window.__demoWorn === false ? true : false;
+    wornBtn.setAttribute('aria-pressed', window.__demoWorn);
+    wornBtn.textContent = window.__demoWorn ? '✓ Helmet worn' : '✗ Helmet removed';
+  });
+  flameBtn?.addEventListener('click', () => {
+    enableDemo();
+    window.__demoFlame = !window.__demoFlame;
+    flameBtn.setAttribute('aria-pressed', window.__demoFlame);
+  });
+  document.getElementById('ctlReset')?.addEventListener('click', () => {
+    enableDemo();
+    window.__demoControl = {}; window.__demoMotion = null;
+    window.__demoWorn = true; window.__demoFlame = false;
+    document.querySelectorAll('#ctlMotion button').forEach(b => b.classList.toggle('active', b.dataset.motion === 'auto'));
+    wornBtn?.setAttribute('aria-pressed', 'true'); wornBtn && (wornBtn.textContent = '✓ Helmet worn');
+    flameBtn?.setAttribute('aria-pressed', 'false');
+    ['ch4', 'co', 'smoke', 'nh3', 'oxygen'].forEach(k => { const o = document.getElementById('out-' + k); if (o) o.textContent = 'auto'; });
+  });
   syncDemo();
 
   /* ── Scroll reveal w/ stagger ───────────────────────────── */

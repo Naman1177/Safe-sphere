@@ -245,15 +245,21 @@
         function demoTelemetry() {
             demoT += 0.9;
             const w = (a, f, p) => Math.sin(demoT * f + p);
+            const ctl = window.__demoControl || {}; // present-mode overrides (null = auto)
             const cycle = Math.floor(demoT / 40) % 4; // resting → walking → caution → running…
-            const motion = ['resting', 'walking', 'walking', 'running'][cycle];
+            const motion = window.__demoMotion || ['resting', 'walking', 'walking', 'running'][cycle];
             const gust = cycle === 2 ? 1.9 : 1;       // third phase: gases creep up
-            const ch4 = 210 + w(90, .5, 0) * gust, co = 120 + w(70, .4, 2) * gust;
-            const nh3 = 40 + w(25, .3, 4), smoke = 180 + w(120, .45, 1) * gust;
+            const ch4 = ctl.ch4 != null ? ctl.ch4 : 210 + w(90, .5, 0) * gust;
+            const co = ctl.co != null ? ctl.co : 120 + w(70, .4, 2) * gust;
+            const nh3 = ctl.nh3 != null ? ctl.nh3 : 40 + w(25, .3, 4);
+            const smoke = ctl.smoke != null ? ctl.smoke : 180 + w(120, .45, 1) * gust;
+            const oxygen = ctl.oxygen != null ? ctl.oxygen : 20.6 + w(.5, .25, 3);
+            const flame = window.__demoFlame ? 300 : 900;
+            const worn = window.__demoWorn === false ? 'false' : 'true';
             const f = (n, d = 1) => n.toFixed(d);
             return [f(ch4, 0), f(co, 0), f(nh3, 0), f(smoke, 0), f(27 + w(2.4, .2, 0)), f(58 + w(6, .15, 1)),
-                900, 'true', motion, f(w(600, 1.1, 0), 0), f(w(600, .9, 2), 0), f(9800 + w(300, 1.3, 1), 0),
-                f(1012.4 + w(1.8, .1, 0)), f(310 + w(8, .12, 2)), f(20.6 + w(.5, .25, 3))].join(',');
+                flame, worn, motion, f(w(600, 1.1, 0), 0), f(w(600, .9, 2), 0), f(9800 + w(300, 1.3, 1), 0),
+                f(1012.4 + w(1.8, .1, 0)), f(310 + w(8, .12, 2)), f(oxygen, 1)].join(',');
         }
 
         async function fetchData() {

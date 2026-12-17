@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SAFE SPHERE — Real-Time Mining Safety Twin</title>
 <meta name="description" content="SafeSphere: a LoRa-enabled smart helmet digital twin streaming gas, fall and atmospheric telemetry to one live safety dashboard.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23FF5E00'/%3E%3Ctext x='32' y='44' font-family='Arial Black' font-size='34' font-weight='900' fill='%23FAF6ED' text-anchor='middle'%3ES%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
@@ -179,6 +180,41 @@
       </div>
     </div>
   </div>
+
+  <!-- ═══ Present mode: drive the simulated feed by hand ═══ -->
+  <section class="present reveal" aria-label="Present mode controls">
+    <div class="section-head">
+      <p class="mono-tag">03 — Present mode</p>
+      <h2>Direct the<br><span class="accent-word">emergency.</span></h2>
+      <p class="present-note">Touching any control switches to the simulated feed and overrides it live — perfect for demos. Hardware data is untouched when you switch back.</p>
+    </div>
+    <div class="card present-panel">
+      <div class="present-group">
+        <span class="mono-tag">Gas levels</span>
+        <label class="ctl"><span>CH₄ <b id="out-ch4">auto</b></span><input type="range" id="ctl-ch4" min="0" max="1500" step="10" value="210"></label>
+        <label class="ctl"><span>CO <b id="out-co">auto</b></span><input type="range" id="ctl-co" min="0" max="800" step="5" value="120"></label>
+        <label class="ctl"><span>Smoke / LPG <b id="out-smoke">auto</b></span><input type="range" id="ctl-smoke" min="0" max="1200" step="10" value="180"></label>
+        <label class="ctl"><span>NH₃ <b id="out-nh3">auto</b></span><input type="range" id="ctl-nh3" min="0" max="60" step="1" value="40"></label>
+        <label class="ctl"><span>O₂ <b id="out-oxygen">auto</b></span><input type="range" id="ctl-oxygen" min="15" max="25" step="0.1" value="20.6"></label>
+      </div>
+      <div class="present-group">
+        <span class="mono-tag">Motion state</span>
+        <div class="ctl-btns" id="ctlMotion">
+          <button type="button" data-motion="auto" class="active">Auto cycle</button>
+          <button type="button" data-motion="resting">🧍 Resting</button>
+          <button type="button" data-motion="walking">🚶 Walking</button>
+          <button type="button" data-motion="running">🏃 Running</button>
+          <button type="button" data-motion="freefall" class="danger-btn">⚠️ Free fall</button>
+        </div>
+        <span class="mono-tag" style="margin-top:26px">Safety toggles</span>
+        <div class="ctl-btns">
+          <button type="button" id="ctlWorn" aria-pressed="true">✓ Helmet worn</button>
+          <button type="button" id="ctlFlame" aria-pressed="false">🔥 Flame detected</button>
+          <button type="button" id="ctlReset">↺ Back to auto demo</button>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <footer class="site-foot reveal">
     <span>SAFESPHERE® — edge sensing · LoRa uplink · surface twin</span>
