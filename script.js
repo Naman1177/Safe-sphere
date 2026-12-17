@@ -36,6 +36,8 @@
         // rigid mesh; it cannot sit/walk. Rig overrides it entirely.
         const rig = window.buildMiner(THREE);
         scene.add(rig.world);
+        scene.fog = new THREE.FogExp2(0x171310, 0.045); // tunnel depth fade (renderer is alpha)
+        rig.fog = scene.fog;
 
         // Orbit camera: auto-rotate, drag to orbit, wheel to zoom
         let yaw = 0.65, pitch = 0.26, radius = 4.6, dragging = false, px = 0, py = 0;
@@ -178,6 +180,7 @@
             const dangerSign = document.getElementById('dangerSign');
             
             meterFill.style.width = dangerLevel + '%';
+            window.__dangerLevel = dangerLevel; // tunnel fog reacts in poseMiner
             
             let levelText = 'SAFE';
             let levelClass = 'danger-level-safe';

@@ -44,6 +44,43 @@ window.buildMiner = function (THREE) {
   const barrelRing = mesh(new THREE.TorusGeometry(.215, .015, 8, 24), MAT.dark, -1.02, .4, -.55); barrelRing.rotation.x = Math.PI / 2;
   world.add(barrel, barrelRing);
 
+  /* ── Mine tunnel treadmill: ribs, sleepers, lamps stream past ── */
+  const tunnelParts = [];
+  const floor = mesh(new THREE.BoxGeometry(4.8, .06, 30), M(0x1D1712, .9), 0, -.03, 0);
+  floor.receiveShadow = true; world.add(floor);
+  [-0.38, 0.38].forEach(x => { // rails (continuous, no motion needed)
+    const rail = mesh(new THREE.BoxGeometry(.07, .05, 30), MAT.metal, x, .045, 0); world.add(rail);
+  });
+  const rockLow = M(0x2A2018, .95), ribMat = M(0x3A2B1C, .9);
+  const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,190,90,.95)'); gr.addColorStop(1, 'rgba(255,140,40,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c); })();
+  for (let i = 0; i < 15; i++) { // arch ribs
+    const rib = new THREE.Group();
+    const arch = mesh(new THREE.TorusGeometry(2.15, .09, 8, 22, Math.PI), ribMat, 0, .95, 0); rib.add(arch);
+    [-2.15, 2.15].forEach(x => rib.add(mesh(new THREE.CylinderGeometry(.07, .09, .95, 8), ribMat, x, .47, 0)));
+    rib.position.z = -14 + i * 2; world.add(rib); tunnelParts.push(rib);
+  }
+  for (let i = 0; i < 36; i++) { // sleepers
+    const s = mesh(new THREE.BoxGeometry(1.15, .05, .22), MAT.woodDark, 0, .025, -14 + i * .8);
+    world.add(s); tunnelParts.push(s);
+  }
+  for (let i = 0; i < 7; i++) { // hanging cable lamps
+    const lamp = new THREE.Group();
+    lamp.add(mesh(new THREE.CylinderGeometry(.015, .015, .55, 6), MAT.dark, 0, -.27, 0));
+    lamp.add(mesh(new THREE.SphereGeometry(.07, 10, 8), MAT.lens, 0, -.58, 0));
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    spr.scale.set(1.15, 1.15, 1); spr.position.y = -.58; lamp.add(spr);
+    lamp.position.set(0, 3.05, -13 + i * 4); world.add(lamp); tunnelParts.push(lamp);
+  }
+  for (let i = 0; i < 8; i++) { // low rock chunks at the walls
+    [-2.05, 2.05].forEach(x => {
+      const rock = mesh(new THREE.DodecahedronGeometry(.34 + (i % 3) * .08), rockLow, x, .22, -13 + i * 3.4 + (x > 0 ? 1.4 : 0));
+      rock.rotation.set(i, i * 1.7, 0); world.add(rock); tunnelParts.push(rock);
+    });
+  }
+
   /* ── Miner rig ──────────────────────────────────────────── */
   const root = new THREE.Group(); world.add(root);
   const tumble = new THREE.Group(); root.add(tumble);
@@ -124,7 +161,7 @@ window.buildMiner = function (THREE) {
   const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xFFD9A0, size: .02, transparent: true, opacity: .55, depthWrite: false }));
   world.add(dust);
 
-  return { world, root, tumble, pelvis, torso, headG, armL, armR, legL, legR, spot, beam, antTip, chestLed, chestLed2, dust, phase: 0 };
+  return { world, root, tumble, pelvis, torso, headG, armL, armR, legL, legR, spot, beam, antTip, chestLed, chestLed2, dust, phase: 0, tunnelParts, tunnelSpeed: 0 };
 };
 
 /* ── Pose blender: damp every joint toward the state's target ── */
@@ -184,7 +221,23 @@ window.poseMiner = function (rig, state, dt, t) {
   rig.antTip.material.emissiveIntensity = Math.sin(t * 4.2) > 0 ? 2.2 : .15;
   rig.chestLed.material.emissiveIntensity = Math.sin(t * 2.4) > 0 ? 2 : .6;
 
+  /* treadmill: tunnel streams backward at gait speed, fog thickens/reddens with danger */
+  const speedTarget = state === 'running' ? 3.4 : state === 'walking' ? 1.35 : state === 'freefall' ? 5.5 : 0;
+  rig.tunnelSpeed = d(rig.tunnelSpeed, speedTarget, 3);
+  if (rig.tunnelParts) for (const o of rig.tunnelParts) {
+    o.position.z -= rig.tunnelSpeed * dt;
+    if (o.position.z < -14) o.position.z += 28;
+  }
+  if (rig.fog) {
+    const danger = Math.min(1, ((window.__dangerLevel || 0) + (state === 'freefall' ? 35 : 0)) / 100);
+    rig.fog.color.copy(new THREE.Color(0x171310)).lerp(new THREE.Color(0x4A1206), danger * .85);
+    rig.fog.density = .045 + danger * .05;
+  }
+
   const p = rig.dust.geometry.attributes.position;
-  for (let i = 0; i < p.count; i++) { let y = p.getY(i) + dt * .06; if (y > 2.5) y = 0; p.setY(i, y); }
+  for (let i = 0; i < p.count; i++) {
+    let y = p.getY(i) + dt * .06; if (y > 2.5) y = 0; p.setY(i, y);
+    let z = p.getZ(i) - rig.tunnelSpeed * dt * .55; if (z < -1.8) z += 3.6; p.setZ(i, z);
+  }
   p.needsUpdate = true;
 };
