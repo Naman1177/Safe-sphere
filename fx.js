@@ -157,6 +157,15 @@
     })();
   }
 
+  /* ── Last-packet age in the status pill (timestamp set by script.js) ── */
+  const packetAgeEl = document.getElementById('packetAge');
+  if (packetAgeEl) setInterval(() => {
+    const at = window.__lastPacketAt;
+    if (!at) { packetAgeEl.textContent = '· waiting for first packet'; return; }
+    const s = Math.floor((Date.now() - at) / 1000);
+    packetAgeEl.textContent = s <= 0 ? '· just now' : `· last packet ${s}s ago`;
+  }, 500);
+
   /* ── Split trailing units (1012.4 hPa → big number + small unit) ── */
   const wrapUnit = el => {
     if (!el || el.querySelector('.unit')) return;

@@ -78,9 +78,12 @@
         }
         const mainChart = new Chart(chartCtx, {
             type: 'line',
-            data: { labels: [], datasets: [{ label: '', data: [], borderColor: SERIES.ch4.color,
-                backgroundColor: chartGradient(SERIES.ch4.color), tension: .45, fill: true,
-                borderWidth: 3, pointRadius: 2.5, pointHoverRadius: 6, pointBackgroundColor: '#FAF6ED' }] },
+            data: { labels: [], datasets: [
+                { label: '', data: [], borderColor: SERIES.ch4.color,
+                  backgroundColor: chartGradient(SERIES.ch4.color), tension: .45, fill: true,
+                  borderWidth: 3, pointRadius: 2.5, pointHoverRadius: 6, pointBackgroundColor: '#FAF6ED' },
+                { label: 'Watch level', data: [], borderColor: 'rgba(250,246,237,.75)', borderDash: [7, 6],
+                  borderWidth: 2, pointRadius: 0, pointHoverRadius: 0, fill: false, tension: 0 }] },
             options: {
                 responsive: true, maintainAspectRatio: false,
                 animation: { duration: 750, easing: 'easeOutQuart' },
@@ -89,7 +92,7 @@
                     legend: { display: false },
                     tooltip: { backgroundColor: '#171310', borderColor: 'rgba(250,246,237,.25)', borderWidth: 1,
                         titleFont: { family: 'JetBrains Mono', size: 11 }, bodyFont: { family: 'JetBrains Mono', size: 12 },
-                        padding: 12, displayColors: false,
+                        padding: 12, displayColors: false, filter: item => item.datasetIndex === 0,
                         callbacks: { label: c => ' ' + c.parsed.y.toFixed(1) + ' ' + SERIES[activeSensor].unit } }
                 },
                 scales: {
@@ -103,6 +106,7 @@
 
         const $ = id => document.getElementById(id);
         const fmt = (s, v) => v == null ? '--' : (s.unit === '%' ? v.toFixed(1) : Math.round(v));
+        const watchLevel = s => s.lo != null ? s.lo : s.hi * .6; // matches ELEVATED pill logic
 
         function renderActive(animate) {
             const s = SERIES[activeSensor], b = bank[activeSensor];
@@ -110,6 +114,9 @@
             const ds = mainChart.data.datasets[0];
             ds.data = b.data.slice(-viewWindow);
             ds.label = s.label; ds.borderColor = s.color; ds.backgroundColor = chartGradient(s.color);
+            const th = mainChart.data.datasets[1];
+            th.data = mainChart.data.labels.map(() => watchLevel(s));
+            th.borderColor = s.color;
             mainChart.update(animate ? undefined : 'none');
         }
         function updateChartStats() {
@@ -125,6 +132,7 @@
             const trend = $('chartTrend');
             trend.textContent = prev == null || last === prev ? '→ steady' : last > prev ? '▲ rising' : '▼ falling';
             trend.style.color = last > prev ? '#FF7A1A' : last < prev ? '#C6FF00' : 'rgba(250,246,237,.6)';
+            $('chartThresholdLabel').textContent = `Watch level · ${fmt(s, watchLevel(s))} ${s.unit}`;
             const pill = $('chartStatus');
             const elevated = s.lo != null ? last < s.lo : last >= s.hi * .6;
             pill.textContent = elevated ? '⚠ ELEVATED' : 'STABLE';
@@ -136,6 +144,7 @@
             const s = SERIES[key];
             $('chartStage').style.setProperty('--chart-color', s.color);
             $('chartSensorName').innerHTML = `${s.label} <span>${s.formula}</span>`;
+            $('chartThresholdLabel').textContent = `Watch level · ${fmt(s, watchLevel(s))} ${s.unit}`;
             renderActive(true); updateChartStats();
         };
         window.setChartWindow = n => { viewWindow = n; renderActive(true); updateChartStats(); };
@@ -356,7 +365,8 @@
                     
                     // Update connection status
                     document.getElementById('statusDot').className = 'status-dot';
-                    document.getElementById('statusText').textContent = window.__safeSphereDemo ? 'Demo feed · live' : 'Connected';
+                    document.getElementById('statusText').textContent = window.__safeSphereDemo ? 'Simulated feed' : 'Live · hardware';
+                    window.__lastPacketAt = Date.now();
                 }
             } catch (error) {
                 console.error('Error fetching data:', error);
@@ -364,7 +374,7 @@
                 // so the dashboard is never dead on arrival. Toggle in hero.
                 window.__safeSphereDemo = true;
                 document.getElementById('statusDot').className = 'status-dot';
-                document.getElementById('statusText').textContent = 'Demo feed · live';
+                document.getElementById('statusText').textContent = 'Simulated feed';
             }
         }
 

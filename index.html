@@ -172,6 +172,7 @@
           <div><dt>Trough</dt><dd id="chartMin">--</dd></div>
           <div><dt>Samples</dt><dd id="chartSamples">0</dd></div>
         </dl>
+        <div class="chart-threshold"><i aria-hidden="true"></i><span id="chartThresholdLabel">Watch level</span></div>
         <div class="window-pills" aria-label="Time window">
           <button data-window="20">20s</button><button data-window="40" class="active">40s</button><button data-window="60">60s</button>
         </div>
@@ -186,7 +187,7 @@
   </footer>
 </div>
 
-<div class="connection-status"><div class="status-dot" id="statusDot"></div><span id="statusText">Connecting…</span></div>
+<div class="connection-status"><div class="status-dot" id="statusDot"></div><span id="statusText">Connecting…</span><span class="packet-age" id="packetAge">· waiting for first packet</span></div>
 
 <script src="miner.js"></script>
 <script src="script.js"></script>
