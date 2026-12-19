@@ -55,6 +55,14 @@
             if (currentMotionState === 'freefall') yaw = Math.max(-1.35, Math.min(1.35, yaw)); // stay in front of the shaft wall
             px = e.clientX; py = e.clientY; });
         ['pointerup', 'pointercancel'].forEach(ev => container.addEventListener(ev, () => dragging = false));
+        // Cursor-look: the miner's head + helmet lamp follow the pointer over the stage
+        let lookTX = 0, lookTY = 0, lookX = 0, lookY = 0;
+        container.addEventListener('pointermove', e => {
+            const r = container.getBoundingClientRect();
+            lookTX = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - .5) * 2));
+            lookTY = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - .5) * 2));
+        });
+        container.addEventListener('pointerleave', () => { lookTX = 0; lookTY = 0; });
         container.addEventListener('wheel', e => { e.preventDefault();
             radius = Math.max(2.6, Math.min(7, radius + e.deltaY * .004)); }, { passive: false });
         placeCamera();
@@ -244,6 +252,10 @@
                 } else yaw += dt * .28;
             }
             window.poseMiner(rig, currentMotionState, dt, animationTime);
+            // cursor-look offset (camera-relative so it stays correct while the camera orbits)
+            lookX += (lookTX - lookX) * Math.min(1, dt * 6); lookY += (lookTY - lookY) * Math.min(1, dt * 6);
+            const aimX = lookX * Math.cos(yaw), aimZ = .9 - lookX * Math.sin(yaw);
+            window.__headLook = { x: Math.max(-.85, Math.min(.85, Math.atan2(aimX, aimZ))), y: lookY };
             rig.pelvis.rotation.z += (accTiltTarget.z - rig.pelvis.rotation.z) * .06;
             rig.pelvis.rotation.x += (accTiltTarget.x - rig.pelvis.rotation.x) * .06;
             // freefall: dolly in close + impact shake; high gas danger: tighter frame + tremor
@@ -294,7 +306,10 @@
                 if (window.__safeSphereDemo) { text = demoTelemetry(); }
                 else {
                     const response = await fetch('latest.txt?' + new Date().getTime());
+                    // no hardware gateway on this host (404/HTML) → treat as "feed unavailable"
+                    if (!response.ok) throw new Error('No hardware feed (HTTP ' + response.status + ')');
                     text = await response.text();
+                    if (!/^[\d.\s,+-]+$/.test(text.trim())) throw new Error('Hardware feed returned non-telemetry payload');
                 }
                 const data = text.trim().split(',');
                 
@@ -394,6 +409,20 @@
                     // Accelerometer tilt feeds the rig pelvis (smoothed in animate)
                     accTiltTarget.z = parseFloat(accX || 0) / 10000 * 0.3;
                     accTiltTarget.x = parseFloat(accY || 0) / 10000 * 0.3;
+
+                    // Publish the decoded frame for plume.js (atmosphere field), radar.js and the 3D beacon
+                    const o2Val = parseFloat(oxygen), flameOn = flameValue < 500;
+                    const oxy = isNaN(o2Val) ? 20.6 : o2Val; // 14-column legacy frames omit oxygen
+                    window.__lastReadings = {
+                        ch4: ch4Val, co: coVal, nh3: parseFloat(nh3) || 0, smoke: smokeVal,
+                        temp: parseFloat(temp) || 0, hum: parseFloat(hum) || 0, flame: flameValue, flameOn,
+                        oxygen: oxy, pressure: parseFloat(pressure) || 0, height: parseFloat(height) || 0,
+                        danger: dangerLevel, motion: motionState, worn: isWorn
+                    };
+                    window.dispatchEvent(new CustomEvent('safesphere:packet', {
+                        detail: { demo: !!window.__safeSphereDemo, danger: dangerLevel, motion: motionState,
+                                  flame: flameOn, ch4: ch4Val, co: coVal, smoke: smokeVal, oxygen: oxy, worn: isWorn }
+                    }));
                     
                     // Update connection status
                     document.getElementById('statusDot').className = 'status-dot';
@@ -401,9 +430,9 @@
                     window.__lastPacketAt = Date.now();
                 }
             } catch (error) {
-                console.error('Error fetching data:', error);
                 // No gateway/latest.txt reachable → fall back to simulated feed
                 // so the dashboard is never dead on arrival. Toggle in hero.
+                if (!window.__safeSphereDemo) console.info('SafeSphere: live feed unavailable, switching to simulated feed —', error.message);
                 window.__safeSphereDemo = true;
                 document.getElementById('statusDot').className = 'status-dot';
                 document.getElementById('statusText').textContent = 'Simulated feed';

@@ -34,6 +34,7 @@
       <p class="boot-line">LoRa uplink .............. <b>OK</b></p>
       <p class="boot-line">Gas array CH4/CO/NH3/O2 ... <b>OK</b></p>
       <p class="boot-line">IMU fall detection ........ <b>OK</b></p>
+      <p class="boot-line">Sub-GHz mesh uplink ....... <b>LOCKED</b></p>
       <p class="boot-line">Digital twin .............. <b>SYNCED</b></p>
     </div>
     <div class="boot-bar"><i id="bootBarFill"></i></div>
@@ -206,10 +207,79 @@
     </div>
   </div>
 
+  <!-- ═══ Atmosphere field: interactive gas-dispersion particle canvas ═══ -->
+  <section class="plume reveal" aria-label="Gas dispersion field">
+    <div class="section-head">
+      <p class="mono-tag">03 — Atmosphere field</p>
+      <h2>Watch the air<br><span class="accent-word">turn.</span></h2>
+      <p class="present-note">Live readings seed a particle dispersion model. Clean air drifts lime; methane stains amber, carbon monoxide burns vermilion, smoke yellows. Stir it with your cursor, click to shock the field.</p>
+    </div>
+    <div class="card plume-panel">
+      <div class="plume-scope" id="plumeScope">
+        <canvas id="plumeCanvas" role="img" aria-label="Interactive particle field visualising live gas concentration. Move the pointer to stir the air, click to burst."></canvas>
+        <div class="plume-legend" aria-hidden="true">
+          <span><i style="--c:#C6FF00"></i>Clean air</span>
+          <span><i style="--c:#FF5E00"></i>CH₄</span>
+          <span><i style="--c:#FF2E1F"></i>CO</span>
+          <span><i style="--c:#FFC400"></i>Smoke / LPG</span>
+          <span><i style="--c:#2DD4BF"></i>O₂</span>
+        </div>
+        <div class="plume-hud plume-hud-tl">DISPERSION FIELD<span id="plumeCount">up to 1,800 particles · live-seeded · drag to stir</span></div>
+        <div class="plume-hud plume-hud-br" id="plumeFlow">AIRFLOW · 0.62 m/s</div>
+        <span class="corner c-tl"></span><span class="corner c-tr"></span><span class="corner c-bl"></span><span class="corner c-br"></span>
+      </div>
+      <div class="plume-readout">
+        <div><span class="mono-tag">CH₄</span><b id="plumeCh4">--</b><small>ppm</small></div>
+        <div><span class="mono-tag">CO</span><b id="plumeCo">--</b><small>ppm</small></div>
+        <div><span class="mono-tag">Smoke / LPG</span><b id="plumeSmoke">--</b><small>ppm</small></div>
+        <div><span class="mono-tag">O₂</span><b id="plumeO2">--</b><small>%</small></div>
+        <div class="plume-tox"><span class="mono-tag">Air toxicity</span><b id="plumeTox">--</b><small>%</small></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ Sub-GHz mesh uplink: live packet radar + node inspector ═══ -->
+  <section class="uplink reveal" aria-label="Sub-GHz mesh uplink">
+    <div class="section-head">
+      <p class="mono-tag">04 — LoRa mesh uplink</p>
+      <h2>No towers.<br><span class="accent-word">Just echoes.</span></h2>
+      <p class="present-note">Every second the helmet shouts a 32-byte frame into the dark. Relays bounce it roof-ward until the surface gateway answers. Hover a node to inspect the link.</p>
+    </div>
+    <div class="card uplink-panel">
+      <div class="uplink-scope" id="radarScope">
+        <canvas id="radarCanvas" role="img" aria-label="Radar showing the three-hop LoRa path from the helmet through two relays to the surface gateway. Pulses travel the path on every telemetry packet."></canvas>
+        <div class="radar-hud radar-hud-tl">SUB-GHz · 868.1 MHz<span>SF9 · BW 125 kHz · TX +14 dBm</span></div>
+        <div class="radar-hud radar-hud-br" id="radarLastHop">AWAITING FIRST PACKET</div>
+        <span class="corner c-tl"></span><span class="corner c-tr"></span><span class="corner c-bl"></span><span class="corner c-br"></span>
+      </div>
+      <aside class="uplink-side">
+        <div class="radar-node-card" id="radarNodeCard">
+          <span class="mono-tag" id="radarNodeTag">NODE · SS-01 · END DEVICE</span>
+          <strong id="radarNodeName">HELMET SS-01</strong>
+          <p id="radarNodeDesc">The miner. Every second it broadcasts one 32-byte frame — gas, motion, pulse, position.</p>
+          <dl class="radar-node-facts">
+            <div><dt>Role</dt><dd id="radarNodeRole">End device · battery</dd></div>
+            <div><dt>Hops to surface</dt><dd id="radarNodeHops">3</dd></div>
+          </dl>
+        </div>
+        <dl class="radar-metrics">
+          <div><dt>Last-hop RSSI</dt><dd id="radarRssi">-- dBm</dd></div>
+          <div><dt>SNR</dt><dd id="radarSnr">-- dB</dd></div>
+          <div><dt>Frame airtime</dt><dd id="radarAirtime">-- ms</dd></div>
+          <div><dt>Frames decoded</dt><dd id="radarPackets">0</dd></div>
+        </dl>
+        <div class="radar-log-wrap">
+          <span class="mono-tag">Packet log · newest first</span>
+          <ol class="radar-log" id="radarLog"><li class="empty">Listening on 868.1 MHz…</li></ol>
+        </div>
+      </aside>
+    </div>
+  </section>
+
   <!-- ═══ Present mode: drive the simulated feed by hand ═══ -->
   <section class="present reveal" aria-label="Present mode controls">
     <div class="section-head">
-      <p class="mono-tag">03 — Present mode</p>
+      <p class="mono-tag">05 — Present mode</p>
       <h2>Direct the<br><span class="accent-word">emergency.</span></h2>
       <p class="present-note">Touching any control switches to the simulated feed and overrides it live — perfect for demos. Hardware data is untouched when you switch back.</p>
     </div>
@@ -238,6 +308,7 @@
           <button type="button" id="ctlReset">↺ Back to auto demo</button>
           <button type="button" id="reportBtn">⭳ Export incident report</button>
         </div>
+        <p class="kbd-hints" aria-label="Keyboard shortcuts"><kbd>D</kbd> feed <kbd>S</kbd> sound <kbd>M</kbd> motion <kbd>F</kbd> free fall <kbd>1–5</kbd> sensor <kbd>E</kbd> report <kbd>R</kbd> reset</p>
       </div>
     </div>
   </section>
@@ -250,9 +321,12 @@
 </div>
 
 <div class="connection-status"><div class="status-dot" id="statusDot"></div><span id="statusText">Connecting…</span><span class="packet-age" id="packetAge">· waiting for first packet</span></div>
+<div class="key-toast" id="keyToast" role="status" aria-live="polite"></div>
 
 <script src="miner.js"></script>
 <script src="script.js"></script>
+<script src="plume.js"></script>
+<script src="radar.js"></script>
 <script src="fx.js"></script>
 </body>
 </html>

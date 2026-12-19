@@ -34,7 +34,7 @@
   /* ── Ticker ─────────────────────────────────────────────── */
   const track = document.getElementById('tickerTrack');
   if (track) {
-    const items = ['SafeSphere®', 'CH₄ · CO · NH₃ · O₂', 'Fall detection', 'LoRa sub-GHz uplink', 'Zero towers required', 'Live digital twin'];
+    const items = ['SafeSphere®', 'CH₄ · CO · NH₃ · O₂', 'Fall detection', 'LoRa mesh · 3 hops', 'Atmosphere field', 'Zero towers required', 'Live digital twin'];
     const seq = items.map(t => `<span>${t} ✦</span>`).join('');
     track.innerHTML = seq + seq;
   }
@@ -106,7 +106,8 @@
 
   /* ── Synthesized sound: WebAudio only, created on the toggle gesture ── */
   const soundBtn = document.getElementById('soundToggle');
-  let audioCtx = null, masterGain = null, ambient = null, soundOn = false, lastBeepAt = 0, lastStepAt = 0;
+  let audioCtx = null, masterGain = null, ambient = null, soundOn = false, lastStepAt = 0;
+  let siren = null, rumble = null, noiseBuf = null;
   const beep = (freq, dur = .08, type = 'sine', vol = .14, slideTo) => {
     if (!soundOn || !audioCtx || !masterGain) return;
     const t = audioCtx.currentTime, osc = audioCtx.createOscillator(), g = audioCtx.createGain();
@@ -115,11 +116,67 @@
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
     osc.connect(g); g.connect(masterGain); osc.start(t); osc.stop(t + dur + .02);
   };
+  const stopSiren = () => {
+    if (!siren) return;
+    const s = siren; siren = null; if (!audioCtx) return;
+    try { const t = audioCtx.currentTime; s.g.gain.cancelScheduledValues(t); s.g.gain.setTargetAtTime(.0001, t, .06); s.osc.stop(t + .5); s.lfo.stop(t + .5); } catch (e) {}
+  };
+  const startSiren = high => { // wailing two-tone sweep, continuous while an emergency is active
+    if (siren || !audioCtx) return;
+    const t = audioCtx.currentTime, osc = audioCtx.createOscillator(), lfo = audioCtx.createOscillator(), depth = audioCtx.createGain(), lp = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+    osc.type = 'sawtooth'; osc.frequency.value = high ? 840 : 640;
+    lfo.type = 'sine'; lfo.frequency.value = high ? 1.25 : .85; depth.gain.value = high ? 320 : 230;
+    lfo.connect(depth); depth.connect(osc.frequency);
+    lp.type = 'lowpass'; lp.frequency.value = 1500; lp.Q.value = 1.4;
+    g.gain.value = .0001; g.gain.setTargetAtTime(.055, t, .08);
+    osc.connect(lp); lp.connect(g); g.connect(masterGain); osc.start(t); lfo.start(t);
+    siren = { osc, lfo, depth, g };
+  };
+  const makeRumble = () => { // looping filtered noise → freefall wind rush
+    if (!audioCtx) return null;
+    if (!noiseBuf) {
+      noiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate * 2, audioCtx.sampleRate);
+      const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const src = audioCtx.createBufferSource(), lp = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+    src.buffer = noiseBuf; src.loop = true; lp.type = 'lowpass'; lp.frequency.value = 190; lp.Q.value = .8;
+    g.gain.value = .0001; src.connect(lp); lp.connect(g); g.connect(masterGain); src.start();
+    return { src, lp, g };
+  };
+  /* PA voice announcements (SpeechSynthesis) — only while sound is on, on state transitions */
+  const speak = text => {
+    if (!soundOn || !('speechSynthesis' in window)) return;
+    try {
+      const u = new SpeechSynthesisUtterance(text); u.rate = 1.02; u.pitch = .85; u.volume = 1;
+      window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
+    } catch (e) {}
+  };
+  const vState = { fall: false, danger: false, flame: false, announced: false };
+  const syncAnnouncer = force => {
+    const fall = !!document.getElementById('freefallAlert')?.classList.contains('active');
+    const dangerOn = !!document.getElementById('dangerOverlay')?.classList.contains('active') || (window.__dangerLevel || 0) >= 60;
+    const flame = !!document.getElementById('fireAlarm')?.classList.contains('active');
+    if (!force && soundOn) {
+      if (fall && !vState.fall) { speak('Warning. Free fall detected. Emergency response required.'); vState.announced = true; }
+      else if (dangerOn && !vState.danger && !fall) { speak('Warning. Gas hazard critical. Evacuate the shaft.'); vState.announced = true; }
+      else if (flame && !vState.flame) { speak('Warning. Flame detected. Evacuate immediately.'); vState.announced = true; }
+      else if (!fall && !dangerOn && !flame && (vState.fall || vState.danger || vState.flame) && vState.announced) { speak('All clear. Atmosphere nominal.'); vState.announced = false; }
+    }
+    if (force) vState.announced = false;
+    vState.fall = fall; vState.danger = dangerOn; vState.flame = flame;
+  };
   const setSound = on => {
     soundOn = on;
     soundBtn?.setAttribute('aria-pressed', on);
     const lbl = soundBtn?.querySelector('span'); if (lbl) lbl.textContent = on ? 'Sound on' : 'Sound off';
-    if (!on) { ambient?.nodes.forEach(n => { try { n.stop?.(); } catch (e) {} }); ambient = null; audioCtx?.suspend(); return; }
+    if (!on) {
+      stopSiren();
+      ambient?.nodes.forEach(n => { try { n.stop?.(); } catch (e) {} }); ambient = null;
+      if (rumble) { try { rumble.src.stop(); } catch (e) {} rumble = null; }
+      try { window.speechSynthesis?.cancel(); } catch (e) {}
+      syncAnnouncer(true);
+      audioCtx?.suspend(); return;
+    }
     if (!audioCtx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) { soundOn = false; return; }
@@ -133,21 +190,31 @@
       o1.connect(f); o2.connect(f); f.connect(g); g.connect(masterGain); o1.start(); o2.start();
       ambient = { nodes: [o1, o2] };
     }
+    if (!rumble) rumble = makeRumble();
+    syncAnnouncer(true);
     beep(660, .08, 'sine', .12, 880);
   };
   soundBtn?.addEventListener('click', () => setSound(!soundOn));
   document.addEventListener('click', e => { // soft UI blips
     if (soundOn && e.target.closest?.('button, a, input, .sensor-tab')) beep(600 + Math.random() * 90, .05, 'sine', .06);
   });
-  setInterval(() => { // alarms + footsteps follow live DOM state
+  setInterval(() => { // siren / wind rush / footsteps / PA voice follow live DOM state
     if (!soundOn || !audioCtx) return;
     const now = performance.now();
-    const fall = document.getElementById('freefallAlert')?.classList.contains('active');
-    const danger = document.getElementById('dangerOverlay')?.classList.contains('active');
-    if ((fall || danger) && now - lastBeepAt > 650) { lastBeepAt = now; beep(fall ? 980 : 660, .17, 'square', .09); }
+    const fall = !!document.getElementById('freefallAlert')?.classList.contains('active');
+    const em = document.body.classList.contains('emergency');
+    if (em && !siren) startSiren(fall);
+    if (siren) {
+      siren.lfo.frequency.setTargetAtTime(fall ? 1.25 : .85, audioCtx.currentTime, .2);
+      siren.depth.gain.setTargetAtTime(fall ? 320 : 230, audioCtx.currentTime, .2);
+      siren.osc.frequency.setTargetAtTime(fall ? 840 : 640, audioCtx.currentTime, .2);
+    }
+    if (rumble) rumble.g.gain.setTargetAtTime(fall ? .085 : .0001, audioCtx.currentTime, .22);
+    if (!em && siren) stopSiren();
     const motion = document.getElementById('motionText')?.textContent || '';
     const gap = motion.includes('RUN') ? 330 : motion.includes('WALK') ? 560 : 0;
     if (gap && now - lastStepAt > gap) { lastStepAt = now; beep(motion.includes('RUN') ? 125 : 92, .07, 'sine', .15, 55); }
+    syncAnnouncer();
   }, 120);
 
   /* ── Emergency takeover class (shake + vignette while danger is active) ── */
@@ -234,6 +301,44 @@
     ['ch4', 'co', 'smoke', 'nh3', 'oxygen'].forEach(k => { const o = document.getElementById('out-' + k); if (o) o.textContent = 'auto'; });
   });
   syncDemo();
+
+  /* ── Keyboard shortcuts: D feed · S sound · M motion · F free fall · 1–5 sensor · E report · R reset ── */
+  const keyToast = document.getElementById('keyToast');
+  let toastTimer = null;
+  const toast = html => {
+    if (!keyToast) return;
+    keyToast.innerHTML = html; keyToast.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => keyToast.classList.remove('show'), 1600);
+  };
+  const clickMotionKey = motion => {
+    const btn = document.querySelector(`#ctlMotion button[data-motion="${motion}"]`);
+    if (btn) btn.click();
+  };
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    const t = e.target;
+    if (t && t.closest && t.closest('input, textarea, select, [contenteditable="true"]')) return;
+    const k = e.key.toLowerCase();
+    if (k === 'd') { e.preventDefault(); demoBtn?.click(); toast(`<b>D</b> · ${window.__safeSphereDemo ? 'Simulated feed live' : 'Hardware feed'}${window.__safeSphereDemo ? '' : ' / demo off'}`); }
+    else if (k === 's') { e.preventDefault(); soundBtn?.click(); toast(`<b>S</b> · Sound ${soundOn ? 'on' : 'off'}`); }
+    else if (k === 'm') {
+      e.preventDefault();
+      const order = ['auto', 'resting', 'walking', 'running', 'freefall'];
+      const cur = document.querySelector('#ctlMotion button.active')?.dataset.motion || 'auto';
+      const next = order[(order.indexOf(cur) + 1) % order.length];
+      clickMotionKey(next); toast(`<b>M</b> · Motion → ${next === 'auto' ? 'Auto cycle' : next}`);
+    } else if (k === 'f') {
+      e.preventDefault();
+      const cur = document.querySelector('#ctlMotion button.active')?.dataset.motion;
+      const next = cur === 'freefall' ? 'auto' : 'freefall';
+      clickMotionKey(next); toast(`<b>F</b> · ${next === 'freefall' ? '⚠ Free fall triggered' : 'Free fall cleared'}`);
+    } else if (k === 'r') { e.preventDefault(); document.getElementById('ctlReset')?.click(); toast('<b>R</b> · Back to auto demo'); }
+    else if (k === 'e') { e.preventDefault(); document.getElementById('reportBtn')?.click(); toast('<b>E</b> · Incident report exported'); }
+    else if (k >= '1' && k <= '5') {
+      const keys = ['ch4', 'co', 'nh3', 'smoke', 'oxygen'], btn = document.querySelector(`.sensor-tab[data-sensor="${keys[+k - 1]}"]`);
+      if (btn) { e.preventDefault(); btn.click(); toast(`<b>${k}</b> · Chart → ${btn.querySelector('i')?.textContent || keys[+k - 1]}`); }
+    }
+  });
 
   /* ── Scroll reveal w/ stagger ───────────────────────────── */
   const revealEls = document.querySelectorAll('.reveal');
@@ -362,7 +467,7 @@
     el.addEventListener('pointerleave', () => { m.tx = m.ty = 0; });
     magnets.push(m);
   });
-  document.querySelectorAll('.card:not(.chart-stage), #viewer-container').forEach(el => {
+  document.querySelectorAll('.card:not(.chart-stage):not(.plume-panel):not(.uplink-panel), #viewer-container').forEach(el => {
     const s = { el, rx: 0, ry: 0, trx: 0, try_: 0, on: false };
     el.addEventListener('pointermove', e => {
       const r = el.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;

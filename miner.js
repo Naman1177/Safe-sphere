@@ -163,7 +163,18 @@ window.buildMiner = function (THREE) {
   const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xFFD9A0, size: .02, transparent: true, opacity: .55, depthWrite: false }));
   world.add(dust);
 
-  return { world, root, tumble, pelvis, torso, headG, armL, armR, legL, legR, spot, beam, antTip, chestLed, chestLed2, dust, phase: 0, tunnelParts, tunnelSpeed: 0, tunnelGroup, stageGroup };
+  /* emergency beacon — orbiting red light + additive glow, driven by danger/freefall/flame */
+  const beacon = new THREE.Group(); world.add(beacon);
+  const beaconLight = new THREE.PointLight(0xFF2E1F, 0, 11, 1.6); beacon.add(beaconLight);
+  const glowRedTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 1, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,150,120,1)'); gr.addColorStop(.35, 'rgba(255,46,31,.6)'); gr.addColorStop(1, 'rgba(255,46,31,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+  const beaconSpr = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowRedTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  beaconSpr.scale.setScalar(1.1); beacon.add(beaconSpr);
+
+  return { world, root, tumble, pelvis, torso, headG, armL, armR, legL, legR, spot, beam, antTip, chestLed, chestLed2, dust, phase: 0,
+           tunnelParts, tunnelSpeed: 0, tunnelGroup, stageGroup, beacon, beaconLight, beaconSpr, beaconOn: 0 };
 };
 
 /* ── Pose blender: damp every joint toward the state's target ── */
@@ -211,8 +222,9 @@ window.poseMiner = function (rig, state, dt, t) {
   rig.tumble.rotation.x = d(rig.tumble.rotation.x, tumbleX, 4);
   rig.tumble.rotation.z = d(rig.tumble.rotation.z, tumbleZ, 4);
   rig.torso.rotation.x = d(rig.torso.rotation.x, lean);
-  rig.headG.rotation.x = d(rig.headG.rotation.x, headX, 5);
-  rig.headG.rotation.y = d(rig.headG.rotation.y, headY, 3);
+  const look = window.__headLook || { x: 0, y: 0 }; // cursor-look offset from script.js
+  rig.headG.rotation.x = d(rig.headG.rotation.x, headX + look.y * .34, 5);
+  rig.headG.rotation.y = d(rig.headG.rotation.y, headY + look.x * .85, 4);
   rig.legL.hip.rotation.x = d(rig.legL.hip.rotation.x, hipL); rig.legL.knee.rotation.x = d(rig.legL.knee.rotation.x, kneeL);
   rig.legR.hip.rotation.x = d(rig.legR.hip.rotation.x, hipR); rig.legR.knee.rotation.x = d(rig.legR.knee.rotation.x, kneeR);
   rig.armL.sh.rotation.x = d(rig.armL.sh.rotation.x, shL); rig.armL.sh.rotation.z = d(rig.armL.sh.rotation.z, shLz);
@@ -242,6 +254,20 @@ window.poseMiner = function (rig, state, dt, t) {
     const danger = Math.min(1, ((window.__dangerLevel || 0) + (state === 'freefall' ? 35 : 0)) / 100);
     rig.fog.color.copy(new THREE.Color(0x171310)).lerp(new THREE.Color(0x4A1206), danger * .85);
     rig.fog.density = .045 + danger * .05;
+  }
+
+  /* emergency beacon: orbiting red light + glow once danger is high, flame trips, or he is falling */
+  if (rig.beacon) {
+    const flameOn = !!(window.__lastReadings && window.__lastReadings.flameOn);
+    const dngr = Math.max((window.__dangerLevel || 0) / 100, state === 'freefall' ? .95 : 0, flameOn ? .9 : 0);
+    const onT = Math.max(0, Math.min(1, (dngr - .42) / .22));
+    rig.beaconOn = d(rig.beaconOn || 0, onT, 3.2);
+    const ba = t * (3.4 + dngr * 3.2);
+    rig.beacon.position.set(Math.cos(ba) * 2.05, 2.15 + Math.sin(ba * 2) * .14, Math.sin(ba) * 1.45 - .1);
+    const pulse = .72 + Math.sin(t * 17) * .28;
+    rig.beaconLight.intensity = rig.beaconOn * 3.1 * pulse;
+    rig.beaconSpr.material.opacity = rig.beaconOn * .62 * pulse;
+    rig.beaconSpr.scale.setScalar(.55 + rig.beaconOn * (.85 + Math.sin(t * 17) * .16));
   }
 
   const p = rig.dust.geometry.attributes.position;
