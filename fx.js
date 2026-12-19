@@ -104,6 +104,93 @@
   };
   demoBtn?.addEventListener('click', () => { window.__safeSphereDemo = !window.__safeSphereDemo; syncDemo(); });
 
+  /* ── Synthesized sound: WebAudio only, created on the toggle gesture ── */
+  const soundBtn = document.getElementById('soundToggle');
+  let audioCtx = null, masterGain = null, ambient = null, soundOn = false, lastBeepAt = 0, lastStepAt = 0;
+  const beep = (freq, dur = .08, type = 'sine', vol = .14, slideTo) => {
+    if (!soundOn || !audioCtx || !masterGain) return;
+    const t = audioCtx.currentTime, osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, t);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    osc.connect(g); g.connect(masterGain); osc.start(t); osc.stop(t + dur + .02);
+  };
+  const setSound = on => {
+    soundOn = on;
+    soundBtn?.setAttribute('aria-pressed', on);
+    const lbl = soundBtn?.querySelector('span'); if (lbl) lbl.textContent = on ? 'Sound on' : 'Sound off';
+    if (!on) { ambient?.nodes.forEach(n => { try { n.stop?.(); } catch (e) {} }); ambient = null; audioCtx?.suspend(); return; }
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) { soundOn = false; return; }
+      audioCtx = new AC(); masterGain = audioCtx.createGain(); masterGain.gain.value = .9; masterGain.connect(audioCtx.destination);
+    }
+    audioCtx.resume();
+    if (!ambient) { // low mine hum: detuned saws through a lowpass
+      const o1 = audioCtx.createOscillator(), o2 = audioCtx.createOscillator(), f = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+      o1.type = 'sawtooth'; o1.frequency.value = 49; o2.type = 'sawtooth'; o2.frequency.value = 98.7;
+      f.type = 'lowpass'; f.frequency.value = 170; g.gain.value = .016;
+      o1.connect(f); o2.connect(f); f.connect(g); g.connect(masterGain); o1.start(); o2.start();
+      ambient = { nodes: [o1, o2] };
+    }
+    beep(660, .08, 'sine', .12, 880);
+  };
+  soundBtn?.addEventListener('click', () => setSound(!soundOn));
+  document.addEventListener('click', e => { // soft UI blips
+    if (soundOn && e.target.closest?.('button, a, input, .sensor-tab')) beep(600 + Math.random() * 90, .05, 'sine', .06);
+  });
+  setInterval(() => { // alarms + footsteps follow live DOM state
+    if (!soundOn || !audioCtx) return;
+    const now = performance.now();
+    const fall = document.getElementById('freefallAlert')?.classList.contains('active');
+    const danger = document.getElementById('dangerOverlay')?.classList.contains('active');
+    if ((fall || danger) && now - lastBeepAt > 650) { lastBeepAt = now; beep(fall ? 980 : 660, .17, 'square', .09); }
+    const motion = document.getElementById('motionText')?.textContent || '';
+    const gap = motion.includes('RUN') ? 330 : motion.includes('WALK') ? 560 : 0;
+    if (gap && now - lastStepAt > gap) { lastStepAt = now; beep(motion.includes('RUN') ? 125 : 92, .07, 'sine', .15, 55); }
+  }, 120);
+
+  /* ── Emergency takeover class (shake + vignette while danger is active) ── */
+  const syncEmergency = () => {
+    const on = document.getElementById('dangerOverlay')?.classList.contains('active')
+      || document.getElementById('freefallAlert')?.classList.contains('active');
+    document.body.classList.toggle('emergency', !!on);
+  };
+  ['dangerOverlay', 'freefallAlert'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) new MutationObserver(syncEmergency).observe(el, { attributes: true, attributeFilter: ['class'] });
+  });
+  syncEmergency();
+
+  /* ── Incident report export: readings + chart snapshot as one HTML file ── */
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  document.getElementById('reportBtn')?.addEventListener('click', () => {
+    const val = id => document.getElementById(id)?.textContent.trim() || '--';
+    const now = new Date(), pad = n => String(n).padStart(2, '0');
+    const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+    const active = window.getActiveSensor?.() || 'ch4';
+    const series = window.__seriesBank?.[active], data = (series?.data || []).slice(-20), labels = (series?.labels || []).slice(-20);
+    const rows = data.map((v, i) => `<tr><td>${esc(labels[i] || '')}</td><td>${esc(Number(v).toFixed(1))}</td></tr>`).join('') || '<tr><td colspan="2">No samples yet</td></tr>';
+    let chartImg = '';
+    try { chartImg = document.getElementById('mainChart')?.toDataURL('image/png') || ''; } catch (e) {}
+    const row = (k, v) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`;
+    const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SafeSphere Incident Report</title>'
+      + '<style>body{font-family:Arial,sans-serif;background:#171310;color:#FAF6ED;margin:40px}h1{color:#FF5E00}table{border-collapse:collapse;margin:16px 0}th,td{border:1px solid #4a3f30;padding:8px 14px;text-align:left}th{color:#C6FF00;background:#241c15}img{max-width:100%;border:1px solid #4a3f30}</style></head><body>'
+      + `<h1>SafeSphere Incident Report</h1><p>Generated ${esc(now.toLocaleString())} · Feed: ${esc(val('statusText'))} · ${esc(val('packetAge'))}</p>`
+      + `<table>${row('Danger level', val('dangerLevelText'))}${row('Helmet', val('helmetStatus'))}${row('Motion', val('motionText'))}`
+      + `${row('CH4 (ppm)', val('ch4Reading'))}${row('CO (ppm)', val('coReading'))}${row('Smoke/LPG', val('smokeReading'))}`
+      + `${row('Temperature', val('tempValue'))}${row('Humidity', val('humValue'))}${row('Pressure', val('pressureValue'))}${row('Altitude', val('heightValue'))}${row('Flame sensor', val('flameValue'))}</table>`
+      + `<h2>${esc(val('chartSensorName'))} — ${esc(val('chartActiveValue'))} ${esc(val('chartActiveUnit'))} (${esc(val('chartStatus'))}, ${esc(val('chartThresholdLabel'))})</h2>`
+      + (chartImg ? `<img src="${chartImg}" alt="Gas chart snapshot">` : '')
+      + `<h3>Last 20 samples</h3><table><tr><th>Time</th><th>Value</th></tr>${rows}</table></body></html>`;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+    a.download = `safesphere-incident-${stamp}.html`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    beep(880, .09, 'sine', .12, 1180);
+  });
+
   /* ── Present-mode deck: overrides consumed by demoTelemetry() ── */
   window.__demoControl = {};
   const enableDemo = () => { if (!window.__safeSphereDemo) { window.__safeSphereDemo = true; syncDemo(); } };

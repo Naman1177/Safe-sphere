@@ -71,8 +71,10 @@
         };
         const bank = {};
         Object.keys(SERIES).forEach(k => bank[k] = { labels: [], data: [] });
+        window.__seriesBank = bank; // consumed by the incident-report export (fx.js)
         const maxDataPoints = 60;
         let activeSensor = 'ch4', viewWindow = 40;
+        window.getActiveSensor = () => activeSensor;
 
         const chartCtx = document.getElementById('mainChart').getContext('2d');
         function chartGradient(color) {
@@ -244,12 +246,15 @@
             window.poseMiner(rig, currentMotionState, dt, animationTime);
             rig.pelvis.rotation.z += (accTiltTarget.z - rig.pelvis.rotation.z) * .06;
             rig.pelvis.rotation.x += (accTiltTarget.x - rig.pelvis.rotation.x) * .06;
-            // freefall: dolly in close + impact shake so the fall feels violent
-            zoomF += ((currentMotionState === 'freefall' ? .72 : 1) - zoomF) * Math.min(1, dt * 2.4);
+            // freefall: dolly in close + impact shake; high gas danger: tighter frame + tremor
+            const dangerNow = window.__dangerLevel || 0;
+            const zoomTarget = currentMotionState === 'freefall' ? .72 : dangerNow >= 60 ? .9 : 1;
+            zoomF += (zoomTarget - zoomF) * Math.min(1, dt * 2.4);
             placeCamera();
-            if (currentMotionState === 'freefall') {
-                camera.position.x += (Math.random() - .5) * .055;
-                camera.position.y += (Math.random() - .5) * .07;
+            const shakeAmp = currentMotionState === 'freefall' ? 1 : dangerNow >= 75 ? .45 : 0;
+            if (shakeAmp) {
+                camera.position.x += (Math.random() - .5) * .055 * shakeAmp;
+                camera.position.y += (Math.random() - .5) * .07 * shakeAmp;
                 camera.lookAt(0, 1.0, 0);
             }
             renderer.render(scene, camera);

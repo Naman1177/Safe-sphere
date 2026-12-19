@@ -306,6 +306,9 @@ body.booting .reveal-line>*{animation-play-state:paused}
 /* fixed chrome & alerts (classes/ids consumed by script.js — untouched) */
 .danger-overlay{position:fixed;inset:0;background:rgba(255,46,31,.32);z-index:9999;display:none;pointer-events:none}
 .danger-overlay.active{display:block;animation:critBar .45s var(--ease-snap) infinite alternate}
+body.emergency .danger-overlay{box-shadow:inset 0 0 190px rgba(255,26,0,.65)}
+body.emergency .container{animation:emShake .45s var(--ease-snap) infinite alternate}
+@keyframes emShake{from{transform:translate3d(-2px,1px,0)}to{transform:translate3d(2px,-1px,0)}}
 .danger-sign{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:10000;display:none;text-align:center}
 .danger-sign.active{display:block;animation:critText .45s var(--ease-snap) infinite alternate}
 .danger-sign-icon{font-size:9em;filter:drop-shadow(0 0 34px rgba(255,46,31,.9))}
